@@ -26,7 +26,6 @@ enum class ShortcutAction {
     NAVIGATE_BACK,
     ZOOM_IN,
     ZOOM_OUT,
-    SHOW_SHORTCUT_REFERENCE,
     ;
 
     /**
@@ -43,8 +42,7 @@ enum class ShortcutAction {
             OPEN_FILE,
             EXIT_APP,
             HELP,
-            SHOW_SHORTCUT_REFERENCE,
-            -> true
+                    -> true
 
             else -> false
         }

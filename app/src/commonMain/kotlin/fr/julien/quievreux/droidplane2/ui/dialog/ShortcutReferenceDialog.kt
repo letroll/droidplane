@@ -40,7 +40,9 @@ import fr.julien.quievreux.droidplane2.res.AppRes as R
  */
 @Composable
 fun ShortcutReferenceDialog(onDismiss: () -> Unit) {
-    val bindings = remember { ShortcutRegistry.bindings }
+    val bindings = remember {
+        ShortcutRegistry.bindings.distinctBy { it.action to it.displayCombination() }
+    }
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {

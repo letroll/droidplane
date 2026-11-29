@@ -63,10 +63,6 @@ class DroidplaneShortcutActions(
 
         ShortcutAction.ESCAPE -> handleEscape()
 
-        ShortcutAction.SHOW_SHORTCUT_REFERENCE -> {
-            viewModel.setDialogState(DialogType.ShortcutReference)
-            true
-        }
     }
 
     private fun performEdit(action: ShortcutAction): Boolean = when (action) {

@@ -246,3 +246,9 @@ Task: "Écrire ShortcutReferenceDialogTest dans app/src/androidTest/.../shortcut
 - Ne jamais intercepter une touche dans un champ de texte ; `Ctrl+Z` reste en portée `MAP`.
 - Committer après chaque groupe logique ; arrêt possible à chaque checkpoint.
 - Éviter les tâches vagues et les modifications simultanées d'un même fichier.
+
+## Phase 7: Convergence
+
+- [X] T05& [US3] Deduplicate the shortcut reference rows in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/ui/dialog/ShortcutReferenceDialog.kt` so that a liaison registered in both `MAP` and `GLOBAL` scopes (e.g. `Échap`) is shown only once, while preserving SC-006/CT-07 (no omission, no duplicate) — per SC-006 (partial)
+- [X] T05& [P] Add a "Raccourcis clavier" section to `README.md` referencing the in-app reference and `specs/020-freeplane-keyboard-shortcuts/contracts/keyboard-shortcuts.md`, as planned by T047 — per T047 (missing)
+- [X] T05& [P] Review and either bind or remove the unused `SHOW_SHORTCUT_REFERENCE` value in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/shortcut/ShortcutAction.kt` and its branch in `DroidplaneShortcutActions` (currently no binding references it) — per ShortcutAction (unrequested)

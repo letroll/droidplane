@@ -39,7 +39,6 @@ fun ShortcutAction.descriptionRes(): Int = when (this) {
     ShortcutAction.NAVIGATE_BACK -> AppRes.string.shortcut_navigate_back
     ShortcutAction.ZOOM_IN -> AppRes.string.shortcut_zoom_in
     ShortcutAction.ZOOM_OUT -> AppRes.string.shortcut_zoom_out
-    ShortcutAction.SHOW_SHORTCUT_REFERENCE -> AppRes.string.shortcut_show_reference
 }
 
 /** Titre localisé d'une catégorie de la référence. */

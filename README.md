@@ -6,6 +6,7 @@ A Kotlin Multiplatform application to view and edit [Freeplane](https://docs.fre
 * [Droidplane](#droidplane)
     * [Supported Platforms & Downloads](#supported-platforms--downloads)
     * [Features](#features)
+    * [Keyboard Shortcuts](#keyboard-shortcuts)
     * [Freeplane Document Types Supported](#freeplane-document-types-supported)
     * [Author](#author)
     * [Contributor](#contributor)
@@ -29,6 +30,27 @@ Official releases are automatically published for all major platforms simultaneo
 * [X] Node Deletion with Undo
 * [X] Comprehensive Node Properties Inspector (Bottom sheet on phone, side panel on tablet)
 * [X] Safe Atomic XML Save (`.mm.tmp` -> `.mm`) with 100% Round-Trip Preservation
+
+### Keyboard Shortcuts
+
+Droidplane ships Freeplane-compatible keyboard shortcuts for physical keyboards (desktop and Android with an external keyboard). Shortcuts are context-aware: single-key shortcuts never fire while typing in a text field, and modal dialogs suspend map editing. On macOS, `Cmd` is accepted as an equivalent of `Ctrl`.
+
+A full reference is available in-app via **Menu → Keyboard shortcuts**, and the binding table and precedence rules are documented in [`specs/020-freeplane-keyboard-shortcuts/contracts/keyboard-shortcuts.md`](specs/020-freeplane-keyboard-shortcuts/contracts/keyboard-shortcuts.md).
+
+Highlights:
+* `Tab` / `Insert` — add a child node
+* `F2` — open the node inspector (Content tab)
+* `Delete` — delete the selected node (with confirmation)
+* `Ctrl+Z` — undo the last deletion
+* `Ctrl+Enter` — open the node link
+* `Space` — fold / unfold the node
+* `Ctrl+F` / `Ctrl+G` / `Ctrl+Shift+G` — search and navigate results
+* `Ctrl+N` / `Ctrl+O` / `Ctrl+S` — new / open / save mind map
+* `Alt+Left` / `Alt+Up` / `Alt+Down` — navigate up / zoom in / zoom out
+* `Ctrl+C` — copy node text
+* `F1` — open help (demo map)
+* `Ctrl+Q` — quit (with unsaved-changes guard)
+* `Esc` — close dialog → exit search → go to root
 
 ### Freeplane Document Types Supported
 
