@@ -45,6 +45,11 @@ data class MainUiState(
         val searchQuery: String = "",
         val currentResultIndex: Int = 0,
         val totalResults: Int = 0,
+        /**
+         * Incrémenté à chaque [MainViewModel.search] ; sert de signal d'effet
+         * pour focaliser le champ même quand la recherche est déjà active.
+         */
+        val activationId: Long = 0L,
     )
 
     data class DialogUiState(
@@ -115,6 +120,9 @@ data class MainUiState(
             val onViewOnGitHub: (url: String) -> Unit,
             val onDismiss: () -> Unit,
         ) : DialogType()
+
+        /** Référence des raccourcis, générée depuis `ShortcutRegistry`. */
+        data object ShortcutReference : DialogType()
     }
 }
 
