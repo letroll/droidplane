@@ -171,6 +171,11 @@ object AppRes {
         const val shortcut_zoom_out = 1167
         const val shortcut_show_reference = 1168
         const val shortcut_close = 1169
+        const val shortcut_navigate_up = 1170
+        const val shortcut_navigate_down = 1171
+        const val shortcut_navigate_left = 1172
+        const val shortcut_navigate_right = 1173
+        const val shortcut_edit_title = 1174
     }
 
     object drawable {
@@ -426,7 +431,12 @@ object AppRes {
         string.shortcut_zoom_in to "Zoom in",
         string.shortcut_zoom_out to "Zoom out",
         string.shortcut_show_reference to "Show keyboard shortcuts",
-        string.shortcut_close to "Close"
+        string.shortcut_close to "Close",
+        string.shortcut_navigate_up to "Previous sibling",
+        string.shortcut_navigate_down to "Next sibling",
+        string.shortcut_navigate_left to "Parent or collapse",
+        string.shortcut_navigate_right to "First child or expand",
+        string.shortcut_edit_title to "Edit node title"
     )
 
     private val frStrings: Map<Int, String> = mapOf(
@@ -467,7 +477,12 @@ object AppRes {
         string.shortcut_zoom_in to "Zoom avant",
         string.shortcut_zoom_out to "Zoom arrière",
         string.shortcut_show_reference to "Afficher les raccourcis clavier",
-        string.shortcut_close to "Fermer"
+        string.shortcut_close to "Fermer",
+        string.shortcut_navigate_up to "Frère précédent",
+        string.shortcut_navigate_down to "Frère suivant",
+        string.shortcut_navigate_left to "Parent ou replier",
+        string.shortcut_navigate_right to "Premier enfant ou déplier",
+        string.shortcut_edit_title to "Modifier le titre du nœud"
     )
 
     val drawableNames: Map<Int, String> = mapOf(
