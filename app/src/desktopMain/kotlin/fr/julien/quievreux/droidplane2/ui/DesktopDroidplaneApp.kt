@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import fr.julien.quievreux.droidplane2.InspectorTab
 import fr.julien.quievreux.droidplane2.MainUiState
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.AddChildNode
@@ -34,6 +36,7 @@ import fr.julien.quievreux.droidplane2.MainUiState.DialogType.NodePropertiesInsp
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.None
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.OverwriteConfirmation
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.RecentFiles
+import fr.julien.quievreux.droidplane2.MainUiState.DialogType.ShortcutReference
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.StartupChooser
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.UpdateAvailable
 import fr.julien.quievreux.droidplane2.MainViewModel
@@ -56,6 +59,11 @@ import fr.julien.quievreux.droidplane2.model.NodeToolbarAction.OPEN_LINK
 import fr.julien.quievreux.droidplane2.model.NodeToolbarAction.PROPERTIES
 import fr.julien.quievreux.droidplane2.res.AppRes as R
 import fr.julien.quievreux.droidplane2.res.stringResource
+import fr.julien.quievreux.droidplane2.shortcut.DroidplaneShortcutActions
+import fr.julien.quievreux.droidplane2.shortcut.GlobalShortcutHost
+import fr.julien.quievreux.droidplane2.shortcut.MapShortcutHost
+import fr.julien.quievreux.droidplane2.shortcut.PlatformShortcutActions
+import fr.julien.quievreux.droidplane2.shortcut.ShortcutContext
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBar
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Backpress
@@ -69,9 +77,11 @@ import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.SearchNext
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.SearchPrevious
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Undo
 import fr.julien.quievreux.droidplane2.ui.components.NodeBottomToolbar
+import fr.julien.quievreux.droidplane2.ui.dialog.ShortcutReferenceDialog
 import fr.julien.quievreux.droidplane2.ui.dialog.UpdateAvailableDialog
 import fr.julien.quievreux.droidplane2.ui.inspector.NodePropertiesInspector
 import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapCanvasScreen
+import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapViewportState
 import fr.julien.quievreux.droidplane2.ui.theme.ContrastAwareReplyTheme
 import fr.julien.quievreux.droidplane2.ui.view.DeleteConfirmationDialog
 import fr.julien.quievreux.droidplane2.ui.view.DiscardConfirmationDialog
@@ -214,6 +224,37 @@ fun DesktopDroidplaneApp(
         val state = viewModel.uiState.collectAsState()
         val nodeFindList = viewModel.getSearchResultFlow().collectAsState()
 
+        val selectedNode = state.value.selectedNodeId?.let { viewModel.getNodeByID(it) }
+        val shortcutContext = ShortcutContext(
+            hasMap = viewModel.getRootNode() != null,
+            hasSelection = selectedNode != null,
+            selectedNodeIsRoot = selectedNode?.let { it.parentNode == null } ?: false,
+            selectedNodeHasLink = selectedNode?.link != null,
+            canUndoDelete = state.value.canUndoDelete,
+            isSearchActive = state.value.searchUiState.isSearchActive,
+            isDialogOpen = state.value.dialogUiState.dialogType !is None,
+        )
+        val viewportState = remember { MindMapViewportState() }
+        val clipboardManager = LocalClipboardManager.current
+        val platformShortcutActions = remember(viewModel, clipboardManager) {
+            PlatformShortcutActions(
+                newMindmap = {
+                    viewModel.onNewMindmapRequested(R.getString(R.string.default_root_node_title))
+                },
+                openFile = { pickAndOpenFile() },
+                saveFile = {
+                    val tempDir = System.getProperty("java.io.tmpdir") ?: "."
+                    viewModel.launchSaveFile(tempDir)
+                },
+                openHelp = { viewModel.onHelpDemoRequested { openDemoMap() } },
+                exitApp = { viewModel.onExitRequested() },
+                copyText = { text -> clipboardManager.setText(AnnotatedString(text)) },
+            )
+        }
+        val shortcutActions = remember(viewModel, viewportState, platformShortcutActions) {
+            DroidplaneShortcutActions(viewModel, viewportState, platformShortcutActions)
+        }
+
         LaunchedEffect(state.value.leaving) {
             if (state.value.leaving) {
                 if (viewModel.hasUnsavedChangesState && state.value.dialogUiState.dialogType is None) {
@@ -309,6 +350,11 @@ fun DesktopDroidplaneApp(
 
         DesktopDialogs(state = state, viewModel = viewModel)
 
+        GlobalShortcutHost(
+            context = shortcutContext,
+            actions = shortcutActions,
+            modifier = Modifier.fillMaxSize(),
+        ) {
         Scaffold(
             modifier = Modifier,
             topBar = {
@@ -363,6 +409,7 @@ fun DesktopDroidplaneApp(
                                 onExitApp = onExitApplication
                             )
                             CheckForUpdates -> triggerUpdateCheck(isManual = true)
+                            AppTopBarAction.ShortcutReference -> viewModel.setDialogState(ShortcutReference)
                         }
                     },
                 )
@@ -429,42 +476,50 @@ fun DesktopDroidplaneApp(
             content = { innerPadding ->
                 val rootNode = viewModel.getRootNode() ?: state.value.nodeCurrentlyDisplayed
                 rootNode?.let { node ->
-                    MindMapCanvasScreen(
-                        rootNode = node,
-                        selectedNodeId = state.value.selectedNodeId,
-                        collapsedNodeIds = state.value.collapsedNodeIds,
-                        treeVersion = state.value.treeVersion,
-                        onNodeSelect = { selected ->
-                            viewModel.selectNode(selected)
-                            showBottomToolbar = false
-                            selectedNodeForToolbar = null
-                        },
-                        onNodeToggleCollapse = viewModel::toggleNodeCollapse,
-                        onNodeDoubleClick = { clickedNode ->
-                            viewModel.onNodeContextMenuClick(Properties(clickedNode))
-                        },
-                        onNodeLongPress = { pressedNode ->
-                            selectedNodeForToolbar = pressedNode.id
-                            showBottomToolbar = true
-                        },
-                        onMoveNode = viewModel::onMoveNode,
-                        onNodeImageScaleChange = { targetNode, newScale ->
-                            viewModel.updateNodeImageScale(targetNode.id, newScale)
-                        },
-                        onNodeImageReplace = { targetNode, newUri ->
-                            viewModel.replaceNodeImage(targetNode.id, newUri)
-                        },
-                        onNodeImageDelete = { targetNode ->
-                            viewModel.removeNodeImage(targetNode.id)
-                        },
-                        fetchText = viewModel::getNodeText,
+                    MapShortcutHost(
+                        context = shortcutContext,
+                        actions = shortcutActions,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding),
-                    )
+                    ) {
+                        MindMapCanvasScreen(
+                            rootNode = node,
+                            selectedNodeId = state.value.selectedNodeId,
+                            collapsedNodeIds = state.value.collapsedNodeIds,
+                            treeVersion = state.value.treeVersion,
+                            onNodeSelect = { selected ->
+                                viewModel.selectNode(selected)
+                                showBottomToolbar = false
+                                selectedNodeForToolbar = null
+                            },
+                            onNodeToggleCollapse = viewModel::toggleNodeCollapse,
+                            onNodeDoubleClick = { clickedNode ->
+                                viewModel.onNodeContextMenuClick(Properties(clickedNode))
+                            },
+                            onNodeLongPress = { pressedNode ->
+                                selectedNodeForToolbar = pressedNode.id
+                                showBottomToolbar = true
+                            },
+                            onMoveNode = viewModel::onMoveNode,
+                            onNodeImageScaleChange = { targetNode, newScale ->
+                                viewModel.updateNodeImageScale(targetNode.id, newScale)
+                            },
+                            onNodeImageReplace = { targetNode, newUri ->
+                                viewModel.replaceNodeImage(targetNode.id, newUri)
+                            },
+                            onNodeImageDelete = { targetNode ->
+                                viewModel.removeNodeImage(targetNode.id)
+                            },
+                            fetchText = viewModel::getNodeText,
+                            modifier = Modifier.fillMaxSize(),
+                            viewportState = viewportState,
+                        )
+                    }
                 }
             }
         )
+        }
     }
 }
 
@@ -511,6 +566,7 @@ private fun DesktopDialogs(
                 onDismiss = dialog.onDismiss
             )
         }
+        is ShortcutReference -> ShortcutReferenceDialog(onDismiss = { viewModel.setDialogState(None) })
     }
 }
 

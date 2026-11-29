@@ -1,11 +1,5 @@
 package fr.julien.quievreux.droidplane2
 
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import fr.julien.quievreux.droidplane2.core.di.coreKoinModule
@@ -29,21 +23,6 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             title = "DroidPlane2",
-            onPreviewKeyEvent = { keyEvent ->
-                if (keyEvent.type == KeyEventType.KeyDown &&
-                    keyEvent.key == Key.Z &&
-                    (keyEvent.isCtrlPressed || keyEvent.isMetaPressed)
-                ) {
-                    if (viewModel.canUndoDelete) {
-                        viewModel.onUndoDelete()
-                        true
-                    } else {
-                        false
-                    }
-                } else {
-                    false
-                }
-            }
         ) {
             DesktopDroidplaneApp(
                 viewModel = viewModel,

@@ -713,6 +713,36 @@ class MainViewModel(
         }
     }
 
+    /**
+     * Demande la fermeture de l'application en réutilisant la transition
+     * `leaving` existante (confirmation des modifications non enregistrées).
+     */
+    fun onExitRequested() {
+        leaveApp()
+    }
+
+    /**
+     * Ferme le dialogue courant en honorant son callback d'annulation.
+     *
+     * Utilisé par `Échap` ; l'ordre de priorité (dialogue → recherche →
+     * racine) est appliqué par l'exécuteur de raccourcis.
+     */
+    fun dismissCurrentDialog() {
+        when (val dialog = _uiState.value.dialogUiState.dialogType) {
+            is DialogType.None -> Unit
+            is DialogType.AddChildNode -> setDialogState(DialogType.None)
+            is DialogType.DeleteConfirmation -> dialog.onCancel()
+            is DialogType.ExitConfirmation -> dialog.onCancel()
+            is DialogType.DiscardConfirmation -> dialog.onCancel()
+            is DialogType.OverwriteConfirmation -> dialog.onCancel()
+            is DialogType.StartupChooser -> dialog.onDismiss()
+            is DialogType.RecentFiles -> dialog.onDismiss()
+            is DialogType.NodePropertiesInspector -> onDismissNodeInspector()
+            is DialogType.UpdateAvailable -> dialog.onDismiss()
+            is DialogType.ShortcutReference -> setDialogState(DialogType.None)
+        }
+    }
+
     private fun updateUiState(newUiState: (MainUiState) -> MainUiState) {
         _uiState.update {
             newUiState(it)
@@ -874,6 +904,7 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
                 searchQuery = query,
                 currentResultIndex = 0,
                 totalResults = 0,
+                activationId = it.activationId + 1,
             )
         }
         nodeManager.search(

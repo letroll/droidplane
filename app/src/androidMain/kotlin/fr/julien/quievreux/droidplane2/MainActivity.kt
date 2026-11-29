@@ -34,7 +34,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
@@ -47,6 +49,7 @@ import fr.julien.quievreux.droidplane2.MainUiState.DialogType.NodePropertiesInsp
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.None
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.OverwriteConfirmation
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.RecentFiles
+import fr.julien.quievreux.droidplane2.MainUiState.DialogType.ShortcutReference
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.StartupChooser
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.UpdateAvailable
 import fr.julien.quievreux.droidplane2.core.extensions.buildCreateDocumentIntent
@@ -74,6 +77,11 @@ import fr.julien.quievreux.droidplane2.model.NodeToolbarAction.DELETE
 import fr.julien.quievreux.droidplane2.model.NodeToolbarAction.OPEN_LINK
 import fr.julien.quievreux.droidplane2.model.NodeToolbarAction.PROPERTIES
 import fr.julien.quievreux.droidplane2.res.AppRes
+import fr.julien.quievreux.droidplane2.shortcut.DroidplaneShortcutActions
+import fr.julien.quievreux.droidplane2.shortcut.GlobalShortcutHost
+import fr.julien.quievreux.droidplane2.shortcut.MapShortcutHost
+import fr.julien.quievreux.droidplane2.shortcut.PlatformShortcutActions
+import fr.julien.quievreux.droidplane2.shortcut.ShortcutContext
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBar
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Backpress
@@ -87,9 +95,11 @@ import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.SearchNext
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.SearchPrevious
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Undo
 import fr.julien.quievreux.droidplane2.ui.components.NodeBottomToolbar
+import fr.julien.quievreux.droidplane2.ui.dialog.ShortcutReferenceDialog
 import fr.julien.quievreux.droidplane2.ui.dialog.UpdateAvailableDialog
 import fr.julien.quievreux.droidplane2.ui.inspector.NodePropertiesInspector
 import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapCanvasScreen
+import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapViewportState
 import fr.julien.quievreux.droidplane2.ui.theme.ContrastAwareReplyTheme
 import fr.julien.quievreux.droidplane2.ui.theme.primaryContainerLight
 import fr.julien.quievreux.droidplane2.ui.theme.primaryLight
@@ -300,6 +310,43 @@ class MainActivity : FragmentActivity() {
                 val state = viewModel.uiState.collectAsState()
                 val nodeFindList = viewModel.getSearchResultFlow().collectAsState()
 
+                val selectedNode = state.value.selectedNodeId?.let { viewModel.getNodeByID(it) }
+                val shortcutContext = ShortcutContext(
+                    hasMap = viewModel.getRootNode() != null,
+                    hasSelection = selectedNode != null,
+                    selectedNodeIsRoot = selectedNode?.let { it.parentNode == null } ?: false,
+                    selectedNodeHasLink = selectedNode?.link != null,
+                    canUndoDelete = state.value.canUndoDelete,
+                    isSearchActive = state.value.searchUiState.isSearchActive,
+                    isDialogOpen = state.value.dialogUiState.dialogType !is None,
+                )
+                val viewportState = remember { MindMapViewportState() }
+                val clipboardManager = LocalClipboardManager.current
+                val platformShortcutActions = remember(viewModel, clipboardManager) {
+                    PlatformShortcutActions(
+                        newMindmap = {
+                            viewModel.onNewMindmapRequested(getString(R.string.default_root_node_title))
+                        },
+                        openFile = { openFileLauncher.launch(arrayOf("*/*")) },
+                        saveFile = { viewModel.launchSaveFile(filesDir.path) },
+                        openHelp = {
+                            viewModel.onHelpDemoRequested {
+                                viewModel.setMapUri(
+                                    MindMapUri.parse("android.resource://$packageName/raw/example.mm")
+                                )
+                                lifecycleScope.launch {
+                                    resources.openRawResource(R.raw.example).let { viewModel.loadMindMap(it) }
+                                }
+                            }
+                        },
+                        exitApp = { viewModel.onExitRequested() },
+                        copyText = { text -> clipboardManager.setText(AnnotatedString(text)) },
+                    )
+                }
+                val shortcutActions = remember(viewModel, viewportState, platformShortcutActions) {
+                    DroidplaneShortcutActions(viewModel, viewportState, platformShortcutActions)
+                }
+
                 LaunchedEffect(state.value.leaving) {
                     onLeaving(state)
                 }
@@ -333,8 +380,13 @@ class MainActivity : FragmentActivity() {
 
                 OnDialogEvent(state)
 
-                Scaffold(
-                    modifier = Modifier,
+                GlobalShortcutHost(
+                    context = shortcutContext,
+                    actions = shortcutActions,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Scaffold(
+                        modifier = Modifier,
                     topBar = {
                         AppTopBar(
                             text = state.value.title.ifEmpty { stringResource(R.string.app_name) },
@@ -366,42 +418,50 @@ class MainActivity : FragmentActivity() {
                     content = { innerPadding ->
                         val rootNode = viewModel.getRootNode() ?: state.value.nodeCurrentlyDisplayed
                         rootNode?.let { node ->
-                            MindMapCanvasScreen(
-                                rootNode = node,
-                                selectedNodeId = state.value.selectedNodeId,
-                                collapsedNodeIds = state.value.collapsedNodeIds,
-                                treeVersion = state.value.treeVersion,
-                                onNodeSelect = { node ->
-                                    viewModel.selectNode(node)
-                                    showBottomToolbar = false
-                                    selectedNodeForToolbar = null
-                                },
-                                onNodeToggleCollapse = viewModel::toggleNodeCollapse,
-                                onNodeDoubleClick = { clickedNode ->
-                                    viewModel.onNodeContextMenuClick(ContextMenuAction.Properties(clickedNode))
-                                },
-                                onNodeLongPress = { node ->
-                                    selectedNodeForToolbar = node.id
-                                    showBottomToolbar = true
-                                },
-                                onMoveNode = viewModel::onMoveNode,
-                                onNodeImageScaleChange = { targetNode, newScale ->
-                                    viewModel.updateNodeImageScale(targetNode.id, newScale)
-                                },
-                                onNodeImageReplace = { targetNode, newUri ->
-                                    viewModel.replaceNodeImage(targetNode.id, newUri)
-                                },
-                                onNodeImageDelete = { targetNode ->
-                                    viewModel.removeNodeImage(targetNode.id)
-                                },
-                                fetchText = viewModel::getNodeText,
+                            MapShortcutHost(
+                                context = shortcutContext,
+                                actions = shortcutActions,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(innerPadding),
-                            )
+                            ) {
+                                MindMapCanvasScreen(
+                                    rootNode = node,
+                                    selectedNodeId = state.value.selectedNodeId,
+                                    collapsedNodeIds = state.value.collapsedNodeIds,
+                                    treeVersion = state.value.treeVersion,
+                                    onNodeSelect = { node ->
+                                        viewModel.selectNode(node)
+                                        showBottomToolbar = false
+                                        selectedNodeForToolbar = null
+                                    },
+                                    onNodeToggleCollapse = viewModel::toggleNodeCollapse,
+                                    onNodeDoubleClick = { clickedNode ->
+                                        viewModel.onNodeContextMenuClick(ContextMenuAction.Properties(clickedNode))
+                                    },
+                                    onNodeLongPress = { node ->
+                                        selectedNodeForToolbar = node.id
+                                        showBottomToolbar = true
+                                    },
+                                    onMoveNode = viewModel::onMoveNode,
+                                    onNodeImageScaleChange = { targetNode, newScale ->
+                                        viewModel.updateNodeImageScale(targetNode.id, newScale)
+                                    },
+                                    onNodeImageReplace = { targetNode, newUri ->
+                                        viewModel.replaceNodeImage(targetNode.id, newUri)
+                                    },
+                                    onNodeImageDelete = { targetNode ->
+                                        viewModel.removeNodeImage(targetNode.id)
+                                    },
+                                    fetchText = viewModel::getNodeText,
+                                    modifier = Modifier.fillMaxSize(),
+                                    viewportState = viewportState,
+                                )
+                            }
                         }
                     }
                 )
+                }
             }
         }
 
@@ -535,6 +595,8 @@ class MainActivity : FragmentActivity() {
             )
 
             CheckForUpdates -> triggerUpdateCheck(isManual = true)
+
+            AppTopBarAction.ShortcutReference -> viewModel.setDialogState(ShortcutReference)
         }
     }
 
@@ -737,6 +799,10 @@ class MainActivity : FragmentActivity() {
                 )
             }
 
+            is ShortcutReference -> {
+                ShortcutReferenceDialog(onDismiss = { viewModel.setDialogState(None) })
+            }
+
             is None -> {}
         }
     }
@@ -901,15 +967,5 @@ class MainActivity : FragmentActivity() {
     private fun launchFileSavingIntent(filename: String, initialUri: Uri? = null) {
         val intent = buildCreateDocumentIntent(filename, initialUri)
         saveFileLauncher.launch(intent)
-    }
-
-    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
-        if (keyCode == android.view.KeyEvent.KEYCODE_Z && event.isCtrlPressed) {
-            if (viewModel.canUndoDelete) {
-                viewModel.onUndoDelete()
-                return true
-            }
-        }
-        return super.onKeyDown(keyCode, event)
     }
 }

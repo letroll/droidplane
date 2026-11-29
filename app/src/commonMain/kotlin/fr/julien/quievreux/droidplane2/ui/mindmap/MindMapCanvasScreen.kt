@@ -11,11 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -58,10 +54,8 @@ fun MindMapCanvasScreen(
     onNodeImageReplace: (Node, String) -> Unit = { _, _ -> },
     onNodeImageDelete: (Node) -> Unit = {},
     fetchText: (Node) -> String? = { it.text },
+    viewportState: MindMapViewportState = rememberMindMapViewportState(),
 ) {
-    var zoom by remember { mutableFloatStateOf(1.0f) }
-    var panOffset by remember { mutableStateOf(Offset.Zero) }
-
     val density = LocalDensity.current
     val dragState = rememberMindMapCanvasDragState(
         onNodeLongPress = onNodeLongPress,
@@ -85,16 +79,14 @@ fun MindMapCanvasScreen(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = {
-                        zoom = 1.0f
-                        panOffset = Offset.Zero
+                        viewportState.reset()
                     }
                 )
             }
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoomChange, _ ->
                     if (dragState.phase == CanvasDragPhase.Idle) {
-                        zoom = (zoom * zoomChange).coerceIn(0.25f, 3.0f)
-                        panOffset += pan
+                        viewportState.applyGesture(panDelta = pan, zoomChange = zoomChange)
                     }
                 }
             }
@@ -118,9 +110,9 @@ fun MindMapCanvasScreen(
                         stepPx = stepPx,
                     )
                     if (panStep != Offset.Zero) {
-                        panOffset += panStep
+                        viewportState.panBy(panStep)
                         dragState.onDragMove(
-                            deltaCanvasPx = -panStep / zoom,
+                            deltaCanvasPx = -panStep / viewportState.zoom,
                             viewportPointerPx = pointerPos,
                             layoutNodes = layoutResult.nodes,
                         )
@@ -135,10 +127,10 @@ fun MindMapCanvasScreen(
                 .fillMaxSize()
                 .graphicsLayer {
                     transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    scaleX = zoom
-                    scaleY = zoom
-                    translationX = panOffset.x
-                    translationY = panOffset.y
+                    scaleX = viewportState.zoom
+                    scaleY = viewportState.zoom
+                    translationX = viewportState.panOffset.x
+                    translationY = viewportState.panOffset.y
                 }
         ) {
             val centeredClouds = remember(layoutResult.nodes, centerX, centerY, density.density) {
@@ -213,8 +205,8 @@ fun MindMapCanvasScreen(
                         val unscaledCardX = centerX + nodeLayout.x - (nodeLayout.width / 2f) + currentDragOffset.x + pointerLocalPx.x
                         val unscaledCardY = centerY + nodeLayout.y - (nodeLayout.height / 2f) + currentDragOffset.y + pointerLocalPx.y
                         val viewportPos = Offset(
-                            x = centerX + (unscaledCardX - centerX) * zoom + panOffset.x,
-                            y = centerY + (unscaledCardY - centerY) * zoom + panOffset.y,
+                            x = centerX + (unscaledCardX - centerX) * viewportState.zoom + viewportState.panOffset.x,
+                            y = centerY + (unscaledCardY - centerY) * viewportState.zoom + viewportState.panOffset.y,
                         )
                         dragState.onDragMove(
                             deltaCanvasPx = deltaLocalPx,

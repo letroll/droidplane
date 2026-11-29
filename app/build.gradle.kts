@@ -124,6 +124,14 @@ kotlin {
                 implementation(libs.androidx.ui.tooling.preview)
             }
         }
+        val androidInstrumentedTest by getting {
+            dependencies {
+                implementation(libs.androidx.ui.test.junit4)
+                implementation(libs.androidx.ui.test.manifest)
+                implementation(libs.androidx.junit)
+                implementation(libs.androidx.espresso.core)
+            }
+        }
         val desktopMain by getting {
             resources.srcDirs("src/androidMain/res")
             dependencies {

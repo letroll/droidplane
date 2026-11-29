@@ -147,6 +147,34 @@ object AppRes {
         const val replace_image = 1139
         const val delete_image = 1140
         const val broken_image_placeholder = 1141
+        const val keyboard_shortcuts = 1142
+        const val shortcut_category_files = 1143
+        const val shortcut_category_edit = 1144
+        const val shortcut_category_search = 1145
+        const val shortcut_category_navigation = 1146
+        const val shortcut_category_view = 1147
+        const val shortcut_category_help = 1148
+        const val shortcut_new_mindmap = 1149
+        const val shortcut_open_file = 1150
+        const val shortcut_save_file = 1151
+        const val shortcut_exit_app = 1152
+        const val shortcut_help = 1153
+        const val shortcut_add_child = 1154
+        const val shortcut_edit_node = 1155
+        const val shortcut_delete_node = 1156
+        const val shortcut_undo_delete = 1157
+        const val shortcut_open_link = 1158
+        const val shortcut_toggle_fold = 1159
+        const val shortcut_copy_node_text = 1160
+        const val shortcut_search = 1161
+        const val shortcut_search_next = 1162
+        const val shortcut_search_previous = 1163
+        const val shortcut_escape = 1164
+        const val shortcut_navigate_back = 1165
+        const val shortcut_zoom_in = 1166
+        const val shortcut_zoom_out = 1167
+        const val shortcut_show_reference = 1168
+        const val shortcut_close = 1169
     }
 
     object drawable {
@@ -378,7 +406,35 @@ object AppRes {
         string.browse_image to "Browse image",
         string.replace_image to "Replace image",
         string.delete_image to "Delete image",
-        string.broken_image_placeholder to "Image unavailable"
+        string.broken_image_placeholder to "Image unavailable",
+        string.keyboard_shortcuts to "Keyboard shortcuts",
+        string.shortcut_category_files to "Files",
+        string.shortcut_category_edit to "Node editing",
+        string.shortcut_category_search to "Search",
+        string.shortcut_category_navigation to "Navigation",
+        string.shortcut_category_view to "View",
+        string.shortcut_category_help to "Help",
+        string.shortcut_new_mindmap to "New mind map",
+        string.shortcut_open_file to "Open a file",
+        string.shortcut_save_file to "Save",
+        string.shortcut_exit_app to "Quit Droidplane",
+        string.shortcut_help to "Open help and demo",
+        string.shortcut_add_child to "Add a child node",
+        string.shortcut_edit_node to "Edit the selected node",
+        string.shortcut_delete_node to "Delete the selected node",
+        string.shortcut_undo_delete to "Undo the last deletion",
+        string.shortcut_open_link to "Open the node link",
+        string.shortcut_toggle_fold to "Fold or unfold the node",
+        string.shortcut_copy_node_text to "Copy the node text",
+        string.shortcut_search to "Search the map",
+        string.shortcut_search_next to "Next search result",
+        string.shortcut_search_previous to "Previous search result",
+        string.shortcut_escape to "Close dialog, search, or go to root",
+        string.shortcut_navigate_back to "Go up one level",
+        string.shortcut_zoom_in to "Zoom in",
+        string.shortcut_zoom_out to "Zoom out",
+        string.shortcut_show_reference to "Show keyboard shortcuts",
+        string.shortcut_close to "Close"
     )
 
     private val frStrings: Map<Int, String> = mapOf(
@@ -391,7 +447,35 @@ object AppRes {
         string.browse_image to "Parcourir une image",
         string.replace_image to "Remplacer l'image",
         string.delete_image to "Supprimer l'image",
-        string.broken_image_placeholder to "Image indisponible"
+        string.broken_image_placeholder to "Image indisponible",
+        string.keyboard_shortcuts to "Raccourcis clavier",
+        string.shortcut_category_files to "Fichiers",
+        string.shortcut_category_edit to "Édition des nœuds",
+        string.shortcut_category_search to "Recherche",
+        string.shortcut_category_navigation to "Navigation",
+        string.shortcut_category_view to "Affichage",
+        string.shortcut_category_help to "Aide",
+        string.shortcut_new_mindmap to "Nouvelle carte mentale",
+        string.shortcut_open_file to "Ouvrir un fichier",
+        string.shortcut_save_file to "Enregistrer",
+        string.shortcut_exit_app to "Quitter Droidplane",
+        string.shortcut_help to "Ouvrir l'aide et la démo",
+        string.shortcut_add_child to "Ajouter un nœud enfant",
+        string.shortcut_edit_node to "Modifier le nœud sélectionné",
+        string.shortcut_delete_node to "Supprimer le nœud sélectionné",
+        string.shortcut_undo_delete to "Annuler la dernière suppression",
+        string.shortcut_open_link to "Ouvrir le lien du nœud",
+        string.shortcut_toggle_fold to "Replier ou déplier le nœud",
+        string.shortcut_copy_node_text to "Copier le texte du nœud",
+        string.shortcut_search to "Rechercher dans la carte",
+        string.shortcut_search_next to "Résultat de recherche suivant",
+        string.shortcut_search_previous to "Résultat de recherche précédent",
+        string.shortcut_escape to "Fermer le dialogue, la recherche, ou revenir à la racine",
+        string.shortcut_navigate_back to "Remonter d'un niveau",
+        string.shortcut_zoom_in to "Zoom avant",
+        string.shortcut_zoom_out to "Zoom arrière",
+        string.shortcut_show_reference to "Afficher les raccourcis clavier",
+        string.shortcut_close to "Fermer"
     )
 
     val drawableNames: Map<Int, String> = mapOf(
