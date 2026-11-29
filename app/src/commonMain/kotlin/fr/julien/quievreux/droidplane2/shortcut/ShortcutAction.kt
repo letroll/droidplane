@@ -26,6 +26,11 @@ enum class ShortcutAction {
     NAVIGATE_BACK,
     ZOOM_IN,
     ZOOM_OUT,
+    NAVIGATE_UP,
+    NAVIGATE_DOWN,
+    NAVIGATE_LEFT,
+    NAVIGATE_RIGHT,
+    EDIT_TITLE,
     ;
 
     /**
@@ -42,6 +47,7 @@ enum class ShortcutAction {
             OPEN_FILE,
             EXIT_APP,
             HELP,
+            EDIT_TITLE,
                     -> true
 
             else -> false

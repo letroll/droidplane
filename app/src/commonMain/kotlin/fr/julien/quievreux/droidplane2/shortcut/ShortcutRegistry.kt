@@ -78,6 +78,40 @@ object ShortcutRegistry {
             freeplaneLabel = "Space",
         ),
 
+        // --- Navigation par flèches (021) ---
+        binding(
+            key = Key.DirectionLeft,
+            action = ShortcutAction.NAVIGATE_LEFT,
+            scope = ShortcutScope.MAP,
+            category = ShortcutCategory.NAVIGATION,
+            enabledWhen = needsSelectedNode,
+            freeplaneLabel = "Left",
+        ),
+        binding(
+            key = Key.DirectionRight,
+            action = ShortcutAction.NAVIGATE_RIGHT,
+            scope = ShortcutScope.MAP,
+            category = ShortcutCategory.NAVIGATION,
+            enabledWhen = needsSelectedNode,
+            freeplaneLabel = "Right",
+        ),
+        binding(
+            key = Key.DirectionUp,
+            action = ShortcutAction.NAVIGATE_UP,
+            scope = ShortcutScope.MAP,
+            category = ShortcutCategory.NAVIGATION,
+            enabledWhen = needsSelectedNode,
+            freeplaneLabel = "Up",
+        ),
+        binding(
+            key = Key.DirectionDown,
+            action = ShortcutAction.NAVIGATE_DOWN,
+            scope = ShortcutScope.MAP,
+            category = ShortcutCategory.NAVIGATION,
+            enabledWhen = needsSelectedNode,
+            freeplaneLabel = "Down",
+        ),
+
         // --- User Story 2 : fichiers et recherche (portée GLOBAL) ---
         binding(
             key = Key.N,

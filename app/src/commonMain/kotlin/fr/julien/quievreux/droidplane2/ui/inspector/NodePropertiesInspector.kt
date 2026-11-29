@@ -55,7 +55,7 @@ fun NodePropertiesInspector(
     parentNode: Node? = null,
     isNewNode: Boolean = false,
     onAddNode: ((Node, Node?) -> Unit)? = null,
-    contentTabContent: @Composable (Node, (Node) -> Unit) -> Unit = { n, onC -> ContentTab(node = n, onNodeChanged = onC) },
+    contentTabContent: @Composable (Node, (Node) -> Unit, () -> Unit) -> Unit = { n, onC, onSave -> ContentTab(node = n, onNodeChanged = onC, onSave = onSave) },
     attributesTabContent: @Composable (Node, (Node) -> Unit) -> Unit = { n, onC -> AttributesTab(node = n, onNodeChanged = onC) },
     stylingTabContent: @Composable (Node, (Node) -> Unit) -> Unit = { n, onC -> StylingTab(node = n, onNodeChanged = onC, onMoveCloudToParent = onMoveCloudToParent) },
     edgesConnectorsTabContent: @Composable (Node, (Node) -> Unit) -> Unit = { n, onC -> EdgesConnectorsTab(node = n, onNodeChanged = onC) },
@@ -147,7 +147,7 @@ fun InspectorScaffold(
     onNodeChanged: (Node) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
-    contentTabContent: @Composable (Node, (Node) -> Unit) -> Unit,
+    contentTabContent: @Composable (Node, (Node) -> Unit, () -> Unit) -> Unit,
     attributesTabContent: @Composable (Node, (Node) -> Unit) -> Unit,
     stylingTabContent: @Composable (Node, (Node) -> Unit) -> Unit,
     edgesConnectorsTabContent: @Composable (Node, (Node) -> Unit) -> Unit,
@@ -223,7 +223,7 @@ fun InspectorScaffold(
                 .weight(1f)
         ) {
             when (selectedTab) {
-                InspectorTab.CONTENT -> contentTabContent(node, onNodeChanged)
+                InspectorTab.CONTENT -> contentTabContent(node, onNodeChanged, onSave)
                 InspectorTab.ATTRIBUTES_LINKS -> attributesTabContent(node, onNodeChanged)
                 InspectorTab.STYLING_CLOUD -> stylingTabContent(node, onNodeChanged)
                 InspectorTab.EDGES_CONNECTORS -> edgesConnectorsTabContent(node, onNodeChanged)
@@ -268,7 +268,7 @@ fun PreviewInspectorScaffold() {
                 onNodeChanged = {},
                 onSave = {},
                 onDismiss = {},
-                contentTabContent = { n, _ -> DefaultTabPlaceholder("Content", n) },
+                contentTabContent = { n, _, _ -> DefaultTabPlaceholder("Content", n) },
                 attributesTabContent = { n, _ -> DefaultTabPlaceholder("Attributes", n) },
                 stylingTabContent = { n, _ -> DefaultTabPlaceholder("Styling", n) },
                 edgesConnectorsTabContent = { n, _ -> DefaultTabPlaceholder("Connectors", n) },

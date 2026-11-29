@@ -6,6 +6,8 @@ import fr.julien.quievreux.droidplane2.MainViewModel
 import fr.julien.quievreux.droidplane2.data.model.Node
 import fr.julien.quievreux.droidplane2.model.ContextMenuAction
 import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapViewportState
+import fr.julien.quievreux.droidplane2.shortcut.NavigationDirection
+import fr.julien.quievreux.droidplane2.shortcut.NodeNavigation
 
 /** Exécuteur d'une action reconnue par le registre. */
 interface ShortcutActions {
@@ -39,10 +41,15 @@ class DroidplaneShortcutActions(
     override fun perform(action: ShortcutAction): Boolean = when (action) {
         ShortcutAction.ADD_CHILD,
         ShortcutAction.EDIT_NODE,
+        ShortcutAction.EDIT_TITLE,
         ShortcutAction.DELETE_NODE,
         ShortcutAction.UNDO_DELETE,
         ShortcutAction.OPEN_LINK,
         ShortcutAction.TOGGLE_FOLD,
+        ShortcutAction.NAVIGATE_UP,
+        ShortcutAction.NAVIGATE_DOWN,
+        ShortcutAction.NAVIGATE_LEFT,
+        ShortcutAction.NAVIGATE_RIGHT,
         ShortcutAction.COPY_NODE_TEXT,
         -> performEdit(action)
 
@@ -86,6 +93,32 @@ class DroidplaneShortcutActions(
         }
 
         ShortcutAction.TOGGLE_FOLD -> withSelectedNode { viewModel.toggleNodeCollapse(it) }
+
+        ShortcutAction.NAVIGATE_UP -> withSelectedNode { node ->
+            val result = NodeNavigation.navigate(node, NavigationDirection.Up, { n -> viewModel.uiState.value.collapsedNodeIds.contains(n.id) })
+            result.target?.let { viewModel.selectNode(it) }
+            result.toggleFold?.let { viewModel.toggleNodeCollapse(it) }
+        }
+
+        ShortcutAction.NAVIGATE_DOWN -> withSelectedNode { node ->
+            val result = NodeNavigation.navigate(node, NavigationDirection.Down, { n -> viewModel.uiState.value.collapsedNodeIds.contains(n.id) })
+            result.target?.let { viewModel.selectNode(it) }
+            result.toggleFold?.let { viewModel.toggleNodeCollapse(it) }
+        }
+
+        ShortcutAction.NAVIGATE_LEFT -> withSelectedNode { node ->
+            val result = NodeNavigation.navigate(node, NavigationDirection.Left, { n -> viewModel.uiState.value.collapsedNodeIds.contains(n.id) })
+            result.target?.let { viewModel.selectNode(it) }
+            result.toggleFold?.let { viewModel.toggleNodeCollapse(it) }
+        }
+
+        ShortcutAction.NAVIGATE_RIGHT -> withSelectedNode { node ->
+            val result = NodeNavigation.navigate(node, NavigationDirection.Right, { n -> viewModel.uiState.value.collapsedNodeIds.contains(n.id) })
+            result.target?.let { viewModel.selectNode(it) }
+            result.toggleFold?.let { viewModel.toggleNodeCollapse(it) }
+        }
+
+        ShortcutAction.EDIT_TITLE -> withSelectedNode { viewModel.onOpenNodeInspector(it, InspectorTab.CONTENT) }
 
         ShortcutAction.COPY_NODE_TEXT -> withSelectedNode {
             platformActions.copyText(viewModel.getNodeTextForCopy(it).orEmpty())
