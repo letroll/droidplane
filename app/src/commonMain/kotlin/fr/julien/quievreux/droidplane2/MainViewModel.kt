@@ -1459,7 +1459,7 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
     fun checkForUpdates(
         currentVersion: String,
         isManual: Boolean = false,
-        onDownloadAndInstall: (apkUrl: String, fileName: String) -> Unit,
+        onDownloadAndInstall: (downloadUrl: String, fileName: String) -> Unit,
         onViewOnGitHub: (url: String) -> Unit,
         upToDateMessage: String? = null,
         errorMessage: String? = null

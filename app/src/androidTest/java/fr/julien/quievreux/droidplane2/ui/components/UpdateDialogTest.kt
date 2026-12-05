@@ -33,8 +33,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = normalChangelog(),
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -59,8 +59,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = normalChangelog(),
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -87,8 +87,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = longChangelog(),
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -114,8 +114,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = "",
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -129,7 +129,7 @@ class UpdateDialogTest {
     }
 
     @Test
-    fun updateDialogShowsDownloadAndInstallButtonWhenApkAvailable() {
+    fun updateDialogShowsDownloadAndInstallButtonWhenAssetAvailable() {
         composeRule.setContent {
             ContrastAwareReplyTheme {
                 UpdateAvailableDialog(
@@ -140,8 +140,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = normalChangelog(),
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -156,7 +156,7 @@ class UpdateDialogTest {
     }
 
     @Test
-    fun updateDialogShowsViewOnGithubWhenNoApk() {
+    fun updateDialogShowsViewOnGithubWhenNoAssetAvailable() {
         composeRule.setContent {
             ContrastAwareReplyTheme {
                 UpdateAvailableDialog(
@@ -167,8 +167,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = "Bug fixes only",
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = null,
-                        apkFileName = null
+                        downloadUrl = null,
+                        downloadFileName = null
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -177,9 +177,11 @@ class UpdateDialogTest {
             }
         }
 
-        composeRule.onNodeWithText("Download & Install").assertIsDisplayed()
+        // With no platform asset, the primary action falls back to the GitHub
+        // release page and no "Download & Install" button is offered.
         composeRule.onNodeWithText("View on GitHub").assertIsDisplayed()
         composeRule.onNodeWithText("Later").assertIsDisplayed()
+        composeRule.onNodeWithText("Download & Install").assertDoesNotExist()
     }
 
     @Test
@@ -194,8 +196,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = "• Dark mode support added\n• Bug fixes",
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},
@@ -223,8 +225,8 @@ class UpdateDialogTest {
                         publishedAt = "2026-10-14",
                         body = normalChangelog(),
                         htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                        apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                        apkFileName = "app-release.apk"
+                        downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                        downloadFileName = "app-release.apk"
                     ),
                     onDownloadAndInstall = { _, _ -> },
                     onViewOnGitHub = {},

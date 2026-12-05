@@ -40,7 +40,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 fun UpdateAvailableDialog(
     currentVersion: String,
     release: GitHubRelease,
-    onDownloadAndInstall: (apkUrl: String, fileName: String) -> Unit,
+    onDownloadAndInstall: (downloadUrl: String, fileName: String) -> Unit,
     onViewOnGitHub: (url: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -127,13 +127,13 @@ fun UpdateAvailableDialog(
             }
         },
         confirmButton = {
-            if (release.apkDownloadUrl != null) {
+            if (release.downloadUrl != null) {
                 Button(
                     onClick = {
                         onDismiss()
                         onDownloadAndInstall(
-                            release.apkDownloadUrl,
-                            release.apkFileName ?: "droidplane-update.apk"
+                            release.downloadUrl,
+                            release.downloadFileName ?: "droidplane-update"
                         )
                     }
                 ) {
@@ -152,7 +152,7 @@ fun UpdateAvailableDialog(
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (release.apkDownloadUrl != null) {
+                if (release.downloadUrl != null) {
                     TextButton(
                         onClick = {
                             onDismiss()
@@ -182,8 +182,8 @@ fun PreviewUpdateAvailableDialog() {
                 publishedAt = "2026-10-14",
                 body = "• Support for Freeplane node icons\n• In-app GitHub update checker\n• Bug fixes and UI improvements",
                 htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
-                apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
-                apkFileName = "app-release.apk"
+                downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk",
+                downloadFileName = "app-release.apk"
             ),
             onDownloadAndInstall = { _, _ -> },
             onViewOnGitHub = {},

@@ -49,6 +49,50 @@ class UpdateCheckerServiceTest {
         }
     """.trimIndent()
 
+    private val sampleReleaseJsonMultiPlatform = """
+        {
+          "tag_name": "v1.0.25",
+          "name": "Release v1.0.25",
+          "published_at": "2026-10-14T10:00:00Z",
+          "html_url": "https://github.com/letroll/droidplane/releases/tag/v1.0.25",
+          "body": "Bug fixes and performance improvements",
+          "draft": false,
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "output-metadata.json",
+              "browser_download_url": "https://github.com/letroll/droidplane/releases/download/v1.0.25/output-metadata.json",
+              "size": 1024
+            },
+            {
+              "name": "droidplane-1.0.25.apk",
+              "browser_download_url": "https://github.com/letroll/droidplane/releases/download/v1.0.25/droidplane-1.0.25.apk",
+              "size": 15728640
+            },
+            {
+              "name": "Droidplane-1.0.25.dmg",
+              "browser_download_url": "https://github.com/letroll/droidplane/releases/download/v1.0.25/Droidplane-1.0.25.dmg",
+              "size": 31457280
+            },
+            {
+              "name": "Droidplane-1.0.25.msi",
+              "browser_download_url": "https://github.com/letroll/droidplane/releases/download/v1.0.25/Droidplane-1.0.25.msi",
+              "size": 33554432
+            },
+            {
+              "name": "Droidplane-1.0.25-x86_64.AppImage",
+              "browser_download_url": "https://github.com/letroll/droidplane/releases/download/v1.0.25/Droidplane-1.0.25-x86_64.AppImage",
+              "size": 35651584
+            },
+            {
+              "name": "droidplane_1.0.25_amd64.deb",
+              "browser_download_url": "https://github.com/letroll/droidplane/releases/download/v1.0.25/droidplane_1.0.25_amd64.deb",
+              "size": 34603008
+            }
+          ]
+        }
+    """.trimIndent()
+
     private val sampleReleaseJsonNoBody = """
         {
           "tag_name": "v1.0.25",
@@ -73,7 +117,8 @@ class UpdateCheckerServiceTest {
         val service = GitHubUpdateCheckerServiceImpl(
             logger = testLogger,
             dispatcher = testDispatcher,
-            jsonFetcher = { sampleReleaseJson }
+            jsonFetcher = { sampleReleaseJson },
+            platform = UpdatePlatform.ANDROID
         )
 
         val result = service.checkForUpdates(currentVersion = "1.0.18")
@@ -83,9 +128,9 @@ class UpdateCheckerServiceTest {
         assertEquals("v1.0.25", available.release.tagName)
         assertEquals("Release v1.0.25", available.release.name)
         assertEquals("Bug fixes and performance improvements", available.release.body)
-        assertEquals("https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk", available.release.apkDownloadUrl)
-        assertEquals("app-release.apk", available.release.apkFileName)
-        assertEquals(15728640L, available.release.apkSize)
+        assertEquals("https://github.com/letroll/droidplane/releases/download/v1.0.25/app-release.apk", available.release.downloadUrl)
+        assertEquals("app-release.apk", available.release.downloadFileName)
+        assertEquals(15728640L, available.release.downloadSize)
     }
 
     @Test
@@ -159,12 +204,66 @@ class UpdateCheckerServiceTest {
         val service = GitHubUpdateCheckerServiceImpl(
             logger = testLogger,
             dispatcher = testDispatcher,
-            jsonFetcher = { jsonNoApk }
+            jsonFetcher = { jsonNoApk },
+            platform = UpdatePlatform.ANDROID
         )
 
         val result = service.checkForUpdates(currentVersion = "1.0.18")
         val available = assertIs<UpdateCheckResult.UpdateAvailable>(result)
-        assertNull(available.release.apkDownloadUrl)
+        assertNull(available.release.downloadUrl)
+    }
+
+    @Test
+    fun `release parsing selects apk asset on Android platform`() {
+        val release = GitHubRelease.fromJsonString(sampleReleaseJsonMultiPlatform, UpdatePlatform.ANDROID)
+
+        assertEquals("droidplane-1.0.25.apk", release.downloadFileName)
+        assertEquals("https://github.com/letroll/droidplane/releases/download/v1.0.25/droidplane-1.0.25.apk", release.downloadUrl)
+        assertEquals(15728640L, release.downloadSize)
+    }
+
+    @Test
+    fun `release parsing selects msi asset on Windows platform`() {
+        val release = GitHubRelease.fromJsonString(sampleReleaseJsonMultiPlatform, UpdatePlatform.WINDOWS)
+
+        assertEquals("Droidplane-1.0.25.msi", release.downloadFileName)
+        assertEquals("https://github.com/letroll/droidplane/releases/download/v1.0.25/Droidplane-1.0.25.msi", release.downloadUrl)
+    }
+
+    @Test
+    fun `release parsing prefers AppImage over deb on Linux platform`() {
+        val release = GitHubRelease.fromJsonString(sampleReleaseJsonMultiPlatform, UpdatePlatform.LINUX)
+
+        assertEquals("Droidplane-1.0.25-x86_64.AppImage", release.downloadFileName)
+        assertEquals("https://github.com/letroll/droidplane/releases/download/v1.0.25/Droidplane-1.0.25-x86_64.AppImage", release.downloadUrl)
+    }
+
+    @Test
+    fun `release parsing selects dmg asset on macOS platform`() {
+        val release = GitHubRelease.fromJsonString(sampleReleaseJsonMultiPlatform, UpdatePlatform.MACOS)
+
+        assertEquals("Droidplane-1.0.25.dmg", release.downloadFileName)
+        assertEquals("https://github.com/letroll/droidplane/releases/download/v1.0.25/Droidplane-1.0.25.dmg", release.downloadUrl)
+    }
+
+    @Test
+    fun `release parsing yields no download asset when platform has no matching asset`() {
+        // Release carries only Android and desktop assets; an unknown platform must not
+        // fall back to the APK link (the bug fixed here).
+        val release = GitHubRelease.fromJsonString(sampleReleaseJsonMultiPlatform, UpdatePlatform.UNKNOWN)
+
+        assertNull(release.downloadUrl)
+        assertNull(release.downloadFileName)
+        assertNull(release.downloadSize)
+    }
+
+    @Test
+    fun `release parsing yields no download asset when release has no asset for the platform`() {
+        // sampleReleaseJson carries only an APK: a desktop platform finds nothing.
+        val release = GitHubRelease.fromJsonString(sampleReleaseJson, UpdatePlatform.WINDOWS)
+
+        assertNull(release.downloadUrl)
+        assertNull(release.downloadFileName)
     }
 
     @Test

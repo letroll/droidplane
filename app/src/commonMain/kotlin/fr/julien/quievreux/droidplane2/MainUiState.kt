@@ -116,7 +116,7 @@ data class MainUiState(
         data class UpdateAvailable(
             val currentVersion: String,
             val release: GitHubRelease,
-            val onDownloadAndInstall: (apkUrl: String, fileName: String) -> Unit,
+            val onDownloadAndInstall: (downloadUrl: String, fileName: String) -> Unit,
             val onViewOnGitHub: (url: String) -> Unit,
             val onDismiss: () -> Unit,
         ) : DialogType()

@@ -1428,8 +1428,8 @@ class MainViewModelTest : KStringSpec() {
                 publishedAt = "2026-11-03",
                 body = "Bug fixes",
                 htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.1.0",
-                apkDownloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.1.0/app-release.apk",
-                apkFileName = "app-release.apk",
+                downloadUrl = "https://github.com/letroll/droidplane/releases/download/v1.1.0/app-release.apk",
+                downloadFileName = "app-release.apk",
             )
             coEvery { updateCheckerService.checkForUpdates("1.0.0") } returns UpdateCheckResult.UpdateAvailable(
                 currentVersion = "1.0.0",
@@ -1491,8 +1491,8 @@ class MainViewModelTest : KStringSpec() {
                 publishedAt = "2026-11-03",
                 body = "Bug fixes",
                 htmlUrl = "https://github.com/letroll/droidplane/releases/tag/v1.1.0",
-                apkDownloadUrl = null,
-                apkFileName = null,
+                downloadUrl = null,
+                downloadFileName = null,
             )
             coEvery { updateCheckerService.checkForUpdates("1.0.0") } returns UpdateCheckResult.UpdateAvailable(
                 currentVersion = "1.0.0",

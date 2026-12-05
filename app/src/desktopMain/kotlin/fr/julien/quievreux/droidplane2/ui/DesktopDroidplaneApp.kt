@@ -192,8 +192,10 @@ fun DesktopDroidplaneApp(
         viewModel.checkForUpdates(
             currentVersion = AppBuildInfo.VERSION_NAME,
             isManual = isManual,
-            onDownloadAndInstall = { apkUrl, _ ->
-                openUrlInBrowser(apkUrl)
+            onDownloadAndInstall = { downloadUrl, _ ->
+                // downloadUrl points to the release asset matching this platform
+                // (.msi / .AppImage / .deb / .dmg), not the Android APK.
+                openUrlInBrowser(downloadUrl)
             },
             onViewOnGitHub = { url ->
                 openUrlInBrowser(url)

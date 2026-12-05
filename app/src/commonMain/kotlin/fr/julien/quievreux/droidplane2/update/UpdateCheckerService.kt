@@ -46,7 +46,8 @@ class GitHubUpdateCheckerServiceImpl(
     private val repoName: String = DEFAULT_REPO,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val jsonFetcher: (suspend (url: String) -> String)? = null,
-    private val logger: Logger = Logger.Default
+    private val logger: Logger = Logger.Default,
+    private val platform: UpdatePlatform = currentUpdatePlatform()
 ) : UpdateCheckerService {
 
     companion object {
@@ -110,7 +111,7 @@ class GitHubUpdateCheckerServiceImpl(
                 fetchHttp(endpointUrl)
             }
 
-            val release = GitHubRelease.fromJsonString(jsonBody)
+            val release = GitHubRelease.fromJsonString(jsonBody, platform)
             // Update cache with fresh data
             cache["latest-release"] = CacheEntry(release, System.currentTimeMillis())
 

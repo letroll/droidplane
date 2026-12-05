@@ -268,17 +268,17 @@ class MainActivity : FragmentActivity() {
         viewModel.checkForUpdates(
             currentVersion = currentVersion,
             isManual = isManual,
-            onDownloadAndInstall = { apkUrl, fileName ->
+            onDownloadAndInstall = { downloadUrl, fileName ->
                 try {
                     ApkDownloadHelper.enqueueDownload(
                         context = this@MainActivity,
-                        apkUrl = apkUrl,
+                        apkUrl = downloadUrl,
                         fileName = fileName,
                         title = getString(R.string.app_name)
                     )
                     viewModel.showSnackbarMessage(getString(R.string.update_downloading_enqueued))
                 } catch (_: Exception) {
-                    val browserIntent = Intent(Intent.ACTION_VIEW, apkUrl.toUri())
+                    val browserIntent = Intent(Intent.ACTION_VIEW, downloadUrl.toUri())
                     startActivity(browserIntent)
                 }
             },
