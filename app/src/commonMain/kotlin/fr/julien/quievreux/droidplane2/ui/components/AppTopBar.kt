@@ -3,11 +3,13 @@ package fr.julien.quievreux.droidplane2.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.Icons.AutoMirrored.Filled
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -18,6 +20,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.julien.quievreux.droidplane2.ui.theme.ContrastAwareReplyTheme
 import fr.julien.quievreux.droidplane2.MainUiState.SearchUiState
+import fr.julien.quievreux.droidplane2.model.OpenMapTabUi
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Backpress
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Help
 import fr.julien.quievreux.droidplane2.ui.components.AppTopBarAction.Open
@@ -84,9 +89,13 @@ fun AppTopBar(
     searchUiState: SearchUiState = SearchUiState(),
     onExitSearch: () -> Unit = {},
     canUndoDelete: Boolean = false,
+    openMaps: List<OpenMapTabUi> = emptyList(),
+    onSelectMap: (String) -> Unit = {},
+    onCloseMap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    var showMapSwitcher by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(searchUiState.activationId) {
@@ -187,25 +196,73 @@ fun AppTopBar(
                         )
                     }
                 } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                // Click on title area could trigger search or do nothing
-                            }
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_launcher),
-                            contentDescription = null,
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = openMaps.size > 1) {
+                                    showMapSwitcher = true
+                                }
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher),
+                                contentDescription = null,
                             modifier = Modifier,
                         )
                         Text(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.weight(1f, fill = false),
                             text = text,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (openMaps.size > 1) {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowDropDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (openMaps.size > 1) {
+                        DropdownMenu(
+                            expanded = showMapSwitcher,
+                            onDismissRequest = { showMapSwitcher = false },
+                        ) {
+                            openMaps.forEach { tab ->
+                                DropdownMenuItem(
+                                    text = {
+                                        val label = if (tab.isDirty) "${tab.title} *" else tab.title
+                                        Text(
+                                            text = if (tab.isActive) "✓ $label" else label,
+                                            color = if (tab.isActive) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                        )
+                                    },
+                                    onClick = {
+                                        showMapSwitcher = false
+                                        onSelectMap(tab.id)
+                                    },
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = {
+                                                showMapSwitcher = false
+                                                onCloseMap(tab.id)
+                                            },
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Close ${tab.title}",
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
                     }
                 }
             }

@@ -6,6 +6,7 @@ import fr.julien.quievreux.droidplane2.model.ContentNodeType
 import fr.julien.quievreux.droidplane2.model.RecentFile
 import fr.julien.quievreux.droidplane2.model.ViewIntentNode
 import fr.julien.quievreux.droidplane2.update.GitHubRelease
+import fr.julien.quievreux.droidplane2.model.OpenMapTabUi
 import java.io.File
 
 data class MainUiState(
@@ -27,6 +28,8 @@ data class MainUiState(
     val collapsedNodeIds: Set<String> = emptySet(),
     val treeVersion: Long = 0L,
     val pendingSaveTempFile: File? = null,
+    val openMaps: List<OpenMapTabUi> = emptyList(),
+    val activeMapId: String? = null,
 ) {
     data class SnackbarMessage(
         val message: String,

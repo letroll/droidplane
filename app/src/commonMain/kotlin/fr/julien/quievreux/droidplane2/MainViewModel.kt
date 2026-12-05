@@ -7,6 +7,7 @@ import fr.julien.quievreux.droidplane2.MainUiState.DialogType
 import fr.julien.quievreux.droidplane2.MainUiState.DialogUiState
 import fr.julien.quievreux.droidplane2.MainUiState.SearchUiState
 import fr.julien.quievreux.droidplane2.core.log.Logger
+import fr.julien.quievreux.droidplane2.model.OpenMapSession
 import fr.julien.quievreux.droidplane2.data.NodeManager
 import fr.julien.quievreux.droidplane2.data.model.DeleteSnapshot
 import fr.julien.quievreux.droidplane2.data.model.ExternalObjectProperties
@@ -112,6 +113,153 @@ class MainViewModel(
         _selectedNodeForToolbar.value = null
     }
 
+    // Multi-map parallel editing sessions
+    private val openMapSessions = mutableListOf<OpenMapSession>()
+    private var activeMapSessionId: String? = null
+
+    private fun snapshotActiveSession() {
+        val activeId = activeMapSessionId ?: return
+        val index = openMapSessions.indexOfFirst { it.id == activeId }
+        if (index < 0) return
+        val state = _uiState.value
+        val existing = openMapSessions[index]
+        openMapSessions[index] = existing.copy(
+            title = state.title.ifBlank { existing.title },
+            fileToSave = fileToSave,
+            rootNode = getRootNode() ?: state.nodeCurrentlyDisplayed ?: existing.rootNode,
+            nodeCurrentlyDisplayed = state.nodeCurrentlyDisplayed,
+            navigationStack = state.navigationStack,
+            canGoBack = state.canGoBack,
+            selectedNodeId = state.selectedNodeId,
+            collapsedNodeIds = state.collapsedNodeIds,
+            isDirty = hasUnsavedChanges,
+        )
+    }
+
+    private fun syncOpenMapsToUiState() {
+        val tabs = openMapSessions.map { it.toTabUi(isActive = it.id == activeMapSessionId) }
+        _uiState.value = _uiState.value.copy(
+            openMaps = tabs,
+            activeMapId = activeMapSessionId,
+        )
+    }
+
+    /**
+     * Registers a newly opened/created map session or activates an existing one if [filePath] matches.
+     * Returns `true` if an existing session was activated (duplicate avoided).
+     */
+    fun registerOrActivateMapSession(
+        title: String,
+        filePath: String? = null,
+        fileToSave: File? = this.fileToSave,
+        rootNode: Node? = null,
+    ): Boolean {
+        if (filePath != null) {
+            val existing = openMapSessions.firstOrNull { it.filePath == filePath }
+            if (existing != null) {
+                if (existing.id != activeMapSessionId) {
+                    switchToMap(existing.id)
+                }
+                return true
+            }
+        }
+        val id = java.util.UUID.randomUUID().toString()
+        val state = _uiState.value
+        val session = OpenMapSession(
+            id = id,
+            title = title.ifBlank { "Untitled" },
+            filePath = filePath,
+            fileToSave = fileToSave,
+            rootNode = rootNode ?: state.nodeCurrentlyDisplayed,
+            nodeCurrentlyDisplayed = rootNode ?: state.nodeCurrentlyDisplayed,
+            navigationStack = state.navigationStack,
+            canGoBack = state.canGoBack,
+            selectedNodeId = state.selectedNodeId,
+            collapsedNodeIds = state.collapsedNodeIds,
+            isDirty = hasUnsavedChanges,
+        )
+        openMapSessions.add(session)
+        activeMapSessionId = id
+        syncOpenMapsToUiState()
+        return false
+    }
+
+    fun switchToMap(mapId: String) {
+        if (mapId == activeMapSessionId) return
+        val target = openMapSessions.firstOrNull { it.id == mapId } ?: return
+        snapshotActiveSession()
+        activeMapSessionId = mapId
+        fileToSave = target.fileToSave
+        hasUnsavedChanges = target.isDirty
+        _uiState.value = _uiState.value.copy(
+            title = target.title,
+            nodeCurrentlyDisplayed = target.nodeCurrentlyDisplayed ?: target.rootNode,
+            navigationStack = target.navigationStack,
+            canGoBack = target.canGoBack,
+            selectedNodeId = target.selectedNodeId,
+            collapsedNodeIds = target.collapsedNodeIds,
+            treeVersion = _uiState.value.treeVersion + 1,
+        )
+        syncOpenMapsToUiState()
+    }
+
+    fun closeMap(mapId: String, force: Boolean = false) {
+        val index = openMapSessions.indexOfFirst { it.id == mapId }
+        if (index < 0) return
+        if (mapId == activeMapSessionId) {
+            snapshotActiveSession()
+        }
+        val target = openMapSessions[index]
+        if (target.isDirty && !force) {
+            _uiState.value = _uiState.value.copy(
+                dialogUiState = _uiState.value.dialogUiState.copy(
+                    dialogType = MainUiState.DialogType.DiscardConfirmation(
+                        onConfirm = {
+                            _uiState.value = _uiState.value.copy(
+                                dialogUiState = _uiState.value.dialogUiState.copy(
+                                    dialogType = MainUiState.DialogType.None
+                                )
+                            )
+                            closeMap(mapId, force = true)
+                        },
+                        onCancel = {
+                            _uiState.value = _uiState.value.copy(
+                                dialogUiState = _uiState.value.dialogUiState.copy(
+                                    dialogType = MainUiState.DialogType.None
+                                )
+                            )
+                        },
+                    )
+                )
+            )
+            return
+        }
+        openMapSessions.removeAt(index)
+        if (mapId == activeMapSessionId) {
+            val next = openMapSessions.getOrNull(index) ?: openMapSessions.lastOrNull()
+            if (next != null) {
+                activeMapSessionId = null
+                switchToMap(next.id)
+            } else {
+                activeMapSessionId = null
+                fileToSave = null
+                hasUnsavedChanges = false
+                _uiState.value = _uiState.value.copy(
+                    title = "",
+                    nodeCurrentlyDisplayed = null,
+                    navigationStack = emptyList(),
+                    canGoBack = false,
+                    selectedNodeId = null,
+                    collapsedNodeIds = emptySet(),
+                    openMaps = emptyList(),
+                    activeMapId = null,
+                )
+            }
+        } else {
+            syncOpenMapsToUiState()
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         scope.close()
@@ -132,8 +280,47 @@ class MainViewModel(
      */
     fun loadMindMap(
         inputStream: InputStream,
+        filePath: String? = null,
+        forceReload: Boolean = false,
         onLoadFinished: (() -> Unit)? = null,
     ) {
+        if (filePath != null && !forceReload) {
+            val existing = openMapSessions.firstOrNull { it.filePath == filePath }
+            if (existing != null) {
+                val isDirty = if (existing.id == activeMapSessionId) hasUnsavedChanges else existing.isDirty
+                switchToMap(existing.id)
+                if (isDirty) {
+                    _uiState.value = _uiState.value.copy(
+                        dialogUiState = _uiState.value.dialogUiState.copy(
+                            dialogType = MainUiState.DialogType.DiscardConfirmation(
+                                onConfirm = {
+                                    _uiState.value = _uiState.value.copy(
+                                        dialogUiState = _uiState.value.dialogUiState.copy(
+                                            dialogType = MainUiState.DialogType.None
+                                        )
+                                    )
+                                    loadMindMap(
+                                        inputStream = inputStream,
+                                        filePath = filePath,
+                                        forceReload = true,
+                                        onLoadFinished = onLoadFinished,
+                                    )
+                                },
+                                onCancel = {
+                                    _uiState.value = _uiState.value.copy(
+                                        dialogUiState = _uiState.value.dialogUiState.copy(
+                                            dialogType = MainUiState.DialogType.None
+                                        )
+                                    )
+                                },
+                            )
+                        )
+                    )
+                }
+                return
+            }
+        }
+        snapshotActiveSession()
         setMindmapIsLoading(true)
         hasUnsavedChanges = false
         undoStack.clear()
@@ -144,8 +331,12 @@ class MainViewModel(
                     onLoadFinished = {
                         setMindmapIsLoading(false)
                         val initialCollapsedNodeIds = collectInitialCollapsedNodeIds()
+                        val loadedRoot = getRootNode()
+                        val newTitle = loadedRoot?.let { getNodeText(it)?.takeIf { t -> t.isNotBlank() } } ?: "Untitled"
                         updateUiState { currentState ->
                             currentState.copy(
+                                title = newTitle,
+                                nodeCurrentlyDisplayed = loadedRoot,
                                 treeVersion = currentState.treeVersion + 1,
                                 collapsedNodeIds = initialCollapsedNodeIds,
                                 canUndoDelete = false,
@@ -153,6 +344,11 @@ class MainViewModel(
                                 error = "",
                             )
                         }
+                        registerOrActivateMapSession(
+                            title = newTitle,
+                            filePath = filePath,
+                            rootNode = loadedRoot,
+                        )
                         onLoadFinished?.invoke()
                     },
                     onError = { exception ->
@@ -460,6 +656,7 @@ class MainViewModel(
      * Creates a new empty mindmap in memory with a single root node.
      */
     fun createEmptyMindmap(rootTitle: String = "Central Idea") {
+        snapshotActiveSession()
         val newRoot = nodeManager.createNewMindmap(rootTitle)
         hasUnsavedChanges = false
         undoStack.clear()
@@ -477,6 +674,10 @@ class MainViewModel(
                 searchUiState = MainUiState.SearchUiState(),
             )
         }
+        registerOrActivateMapSession(
+            title = rootTitle,
+            rootNode = newRoot,
+        )
     }
 
     /**

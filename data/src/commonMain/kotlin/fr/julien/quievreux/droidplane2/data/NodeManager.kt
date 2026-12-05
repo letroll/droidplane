@@ -119,8 +119,10 @@ class NodeManager(
             val factory = XmlPullParserFactory.newInstance()
             factory.isNamespaceAware = true
             xpp = factory.newPullParser()
-            xpp.setInput(inputStream, "UTF-8")
-            xpp?.let {
+            val text = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val sanitizedText = sanitizeXmlString(text)
+            xpp.setInput(StringReader(sanitizedText))
+            xpp.let {
                 loadMindMapFromXml(
                     xpp = it,
                     onParentNodeUpdate = onParentNodeUpdate,
@@ -735,7 +737,8 @@ class NodeManager(
         try {
             val factory = XmlPullParserFactory.newInstance()
             val parser = factory.newPullParser()
-            parser.setInput(StringReader("<$RAW_XML_WRAPPER_TAG>$xmlString</$RAW_XML_WRAPPER_TAG>"))
+            val sanitizedXml = sanitizeXmlString(xmlString)
+            parser.setInput(StringReader("<$RAW_XML_WRAPPER_TAG>$sanitizedXml</$RAW_XML_WRAPPER_TAG>"))
             var eventType = parser.eventType
             while (eventType != XmlPullParser.END_DOCUMENT) {
                 when (eventType) {
@@ -1532,6 +1535,31 @@ class NodeManager(
     }
 
     fun getNodeID(nodeNumericId: Int): String = "$NODE_ID_PREFIX$nodeNumericId"
+
+    private fun sanitizeXmlString(input: String?): String {
+        if (input.isNullOrEmpty()) return input ?: ""
+        val sb = StringBuilder(input.length)
+        var i = 0
+        while (i < input.length) {
+            val c = input[i]
+            val code = c.code
+            when {
+                code == 0x9 || code == 0xA || code == 0xD -> sb.append(c)
+                code in 0x20..0xD7FF -> sb.append(c)
+                code in 0xE000..0xFFFD -> sb.append(c)
+                c.isHighSurrogate() && i + 1 < input.length && input[i + 1].isLowSurrogate() -> {
+                    sb.append(c)
+                    sb.append(input[i + 1])
+                    i++
+                }
+                else -> {
+                    // Drop invalid XML characters (like 0x1f / unit separator and other control chars)
+                }
+            }
+            i++
+        }
+        return sb.toString()
+    }
 
     companion object {
         const val UNDEFINED_NODE_ID: Int = 2000000000

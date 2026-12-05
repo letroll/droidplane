@@ -291,6 +291,34 @@ class NodeManagerTest : KStringSpec() {
 
         //TODO jqx look if with freeplane, when we modify a child if parent modification date change also and if it's recursif
 
+        "loadMindMapFromInputStream should sanitize invalid XML control characters like 0x1f" {
+            val nodeManager = initNodeManager()
+            val invalidXml = """
+                <map version="freeplane 1.11.5">
+                    <node ID="ID_1" TEXT="Node with unit separator \u001F here"/>
+                </map>
+            """.trimIndent().replace("\\u001F", "\u001F")
+
+            val inputStream = invalidXml.byteInputStream(Charsets.UTF_8)
+            var capturedError: Exception? = null
+            var rootNode: Node? = null
+
+            val job = launch {
+                nodeManager.loadMindMapFromInputStream(
+                    inputStream = inputStream,
+                    onError = { capturedError = it },
+                    onParentNodeUpdate = { rootNode = it },
+                    onLoadFinished = {}
+                )
+            }
+            job.join()
+            job.cancel()
+
+            capturedError shouldBe null
+            rootNode shouldNotBe null
+            rootNode?.text shouldBe "Node with unit separator  here"
+        }
+
         "loadMindMapFromInputStream should parse test_map.mm and build correct hierarchy" {
             val nodeManager = initNodeManager()
             val inputStream: InputStream? = openTestMapStream()

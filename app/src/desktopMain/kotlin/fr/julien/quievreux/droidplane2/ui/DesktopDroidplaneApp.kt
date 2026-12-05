@@ -1,6 +1,7 @@
 package fr.julien.quievreux.droidplane2.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons.Filled
@@ -81,6 +82,7 @@ import fr.julien.quievreux.droidplane2.ui.components.NodeBottomToolbar
 import fr.julien.quievreux.droidplane2.ui.dialog.ShortcutReferenceDialog
 import fr.julien.quievreux.droidplane2.ui.dialog.UpdateAvailableDialog
 import fr.julien.quievreux.droidplane2.ui.inspector.NodePropertiesInspector
+import fr.julien.quievreux.droidplane2.ui.components.MapTabBar
 import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapCanvasScreen
 import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapViewportState
 import fr.julien.quievreux.droidplane2.ui.theme.ContrastAwareReplyTheme
@@ -122,7 +124,7 @@ fun DesktopDroidplaneApp(
         viewModel.setMapUri(MindMapUri.parse(uriString), file.name)
         scope.launch(Dispatchers.IO) {
             try {
-                viewModel.loadMindMap(FileInputStream(file))
+                viewModel.loadMindMap(FileInputStream(file), filePath = uriString)
             } catch (e: Exception) {
                 logger.e("Error opening file on Desktop: $e")
             }
@@ -171,7 +173,7 @@ fun DesktopDroidplaneApp(
         scope.launch(Dispatchers.IO) {
             val stream = Thread.currentThread().contextClassLoader.getResourceAsStream("raw/example.mm")
             if (stream != null) {
-                viewModel.loadMindMap(stream)
+                viewModel.loadMindMap(stream, filePath = "classpath://raw/example.mm")
             } else {
                 logger.e("Demo resource raw/example.mm not found on classpath")
             }
@@ -475,7 +477,7 @@ fun DesktopDroidplaneApp(
                 )
             },
             content = { innerPadding ->
-                val rootNode = viewModel.getRootNode() ?: state.value.nodeCurrentlyDisplayed
+                val rootNode = state.value.nodeCurrentlyDisplayed ?: viewModel.getRootNode()
                 rootNode?.let { node ->
                     MapShortcutHost(
                         context = shortcutContext,
@@ -484,7 +486,13 @@ fun DesktopDroidplaneApp(
                             .fillMaxSize()
                             .padding(innerPadding),
                     ) {
-                        MindMapCanvasScreen(
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            MapTabBar(
+                                tabs = state.value.openMaps,
+                                onSelectTab = viewModel::switchToMap,
+                                onCloseTab = { id -> viewModel.closeMap(id) },
+                            )
+                            MindMapCanvasScreen(
                             rootNode = node,
                             selectedNodeId = state.value.selectedNodeId,
                             collapsedNodeIds = state.value.collapsedNodeIds,
@@ -516,6 +524,7 @@ fun DesktopDroidplaneApp(
                             modifier = Modifier.fillMaxSize(),
                             viewportState = viewportState,
                         )
+                        }
                     }
                 }
             }

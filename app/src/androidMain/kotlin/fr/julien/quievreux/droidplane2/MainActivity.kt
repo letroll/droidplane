@@ -247,7 +247,7 @@ class MainActivity : FragmentActivity() {
             try {
                 val stream = contentResolver.openInputStream(uri)
                 if (stream != null) {
-                    viewModel.loadMindMap(stream)
+                    viewModel.loadMindMap(stream, filePath = uri.toString())
                 } else {
                     logger.e("Failed to open stream for $uri")
                 }
@@ -401,6 +401,9 @@ class MainActivity : FragmentActivity() {
                             searchUiState = state.value.searchUiState,
                             onExitSearch = { viewModel.onExitSearchMode() },
                             canUndoDelete = state.value.canUndoDelete,
+                            openMaps = state.value.openMaps,
+                            onSelectMap = viewModel::switchToMap,
+                            onCloseMap = { id -> viewModel.closeMap(id) },
                             onBarAction = { action ->
                                 onBarAction(action)
                             },
@@ -416,7 +419,7 @@ class MainActivity : FragmentActivity() {
                         FloatingActionButton(state)
                     },
                     content = { innerPadding ->
-                        val rootNode = viewModel.getRootNode() ?: state.value.nodeCurrentlyDisplayed
+                        val rootNode = state.value.nodeCurrentlyDisplayed ?: viewModel.getRootNode()
                         rootNode?.let { node ->
                             MapShortcutHost(
                                 context = shortcutContext,
