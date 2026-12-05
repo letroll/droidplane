@@ -54,10 +54,6 @@ object NodeNavigation {
     }
 
     private fun navigateLeft(selected: Node, isCollapsed: (Node) -> Boolean): NavigationResult {
-        // replier d'abord si déplié avec des enfants
-        if (selected.childNodes.isNotEmpty() && !isCollapsed(selected)) {
-            return NavigationResult(null, toggleFold = selected)
-        }
         val parent = selected.parentNode
         if (parent != null) {
             return NavigationResult(parent)

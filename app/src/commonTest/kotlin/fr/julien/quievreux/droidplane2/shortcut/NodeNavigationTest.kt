@@ -64,14 +64,27 @@ class NodeNavigationTest {
     }
 
     @Test
-    fun leftCollapsesWhenExpandedWithChildren() {
+    fun leftGoesToParentWhenExpandedWithChildren() {
+        val root = node("root")
+        val parent = node("parent", parent = root)
+        val child = node("c1", parent = parent)
+        attach(root, parent)
+        attach(parent, child)
+
+        val result = NodeNavigation.navigate(parent, NavigationDirection.Left) { false }
+        assertEquals(root, result.target)
+        assertEquals(null, result.toggleFold)
+    }
+
+    @Test
+    fun leftReturnsNullAtRootWithChildren() {
         val root = node("root")
         val child = node("c1", parent = root)
         attach(root, child)
 
         val result = NodeNavigation.navigate(root, NavigationDirection.Left) { false }
-        assertEquals(null, result.target)
-        assertEquals(root, result.toggleFold)
+        assertNull(result.target)
+        assertEquals(null, result.toggleFold)
     }
 
     @Test
