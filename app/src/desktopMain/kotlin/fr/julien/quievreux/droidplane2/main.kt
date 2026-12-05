@@ -12,6 +12,11 @@ import fr.julien.quievreux.droidplane2.ui.DesktopDroidplaneApp
 import org.koin.core.context.startKoin
 
 fun main() {
+    if (System.getProperty("skiko.renderApi") == null &&
+        System.getenv("XDG_SESSION_TYPE")?.equals("wayland", ignoreCase = true) == true
+    ) {
+        System.setProperty("skiko.renderApi", "SOFTWARE")
+    }
     val koinApp = startKoin {
         modules(appCommonKoinModule, appDesktopKoinModule, coreKoinModule, dataKoinModule)
     }
