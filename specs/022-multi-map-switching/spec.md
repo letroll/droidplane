@@ -71,10 +71,21 @@ As a mobile user, I want the map title in the top toolbar to act as a dropdown s
 - **FR-004**: On mobile/compact screens, when search is not active and multiple maps are open, the map title in the top toolbar MUST display a dropdown indicator (`ArrowDropDown`) and act as a dropdown selector listing open maps, with both switch and close actions per item.
 - **FR-005**: On mobile/compact screens, when search IS active, the toolbar MUST prioritize the search UI and MUST NOT display the map-switcher dropdown.
 - **FR-006**: Closing a modified map MUST prompt the user if there are unsaved changes.
+- **FR-007**: Performing the save action MUST save the currently displayed (active) map session, using that session's root node and file target, and clear that session's dirty flag upon success.
+- **FR-008**: Switching between tabs MUST NOT mutate or overwrite the root node of any open map session, and MUST restore the active session's root node and indexes in `NodeManager` (`restoreRootNode`).
+- **FR-009**: Each tab/entry title and the mobile toolbar title MUST display the edited file's name without its extension or directory path (including URL-decoded `content://` URIs), falling back to the root node's text when the map has not yet been saved to a file.
+- **FR-010**: Deleting or undoing deletion of a node MUST refresh the currently displayed node/root view rather than jumping to the deleted/restored node when viewing an ancestor, and MUST immediately update the active session's dirty state and snapshot.
 
 ### Key Entities
 
 - **OpenMapSession** (or equivalent): Represents an open mind map instance (unique ID, title/display name, file path/URI, `NodeManager`/root state, `isDirty`, `selectedNodeId`, `collapsedNodeIds`, `viewportState`).
+
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: When the user triggers Save while multiple maps are open, which map is saved? → A: Save MUST target the currently displayed (active) map session and clear its dirty indicator.
+- Q: Does switching tabs affect the root node of the displayed map, and what should the tab title be? → A: Switching tabs MUST NOT affect any map's root node; the tab title MUST be the edited file name without extension (and without any directory path or URL-encoded path segments), falling back to the root node text if unsaved.
 
 ## Success Criteria *(mandatory)*
 

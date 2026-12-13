@@ -199,7 +199,7 @@ fun AppTopBar(
                     Box {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = modifier
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = openMaps.size > 1) {
                                     showMapSwitcher = true

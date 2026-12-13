@@ -1824,6 +1824,50 @@ class MainViewModelTest : KStringSpec() {
                 assertTrue(viewModel.hasUnsavedChangesState)
             }
         }
+
+        "multi-map sessions support parallel create, switch, deduplication, and close (T004)" {
+            val nodeManager = realNodeManager()
+            val viewModel = MainViewModel(
+                logger = mockk(relaxed = true),
+                injectedNodeManager = nodeManager,
+                recentFilesRepository = mockk(relaxed = true),
+            )
+
+            viewModel.createEmptyMindmap("Map One")
+            viewModel.createEmptyMindmap("Map Two")
+
+            val tabsAfterCreate = viewModel.uiState.value.openMaps
+            assertEquals(2, tabsAfterCreate.size)
+            assertEquals("Map One", tabsAfterCreate[0].title)
+            assertEquals("Map Two", tabsAfterCreate[1].title)
+            assertTrue(tabsAfterCreate[1].isActive)
+
+            val firstId = tabsAfterCreate[0].id
+            val secondId = tabsAfterCreate[1].id
+
+            // Switch back to first map and verify its title & root node are preserved
+            viewModel.switchToMap(firstId)
+            assertEquals(firstId, viewModel.uiState.value.activeMapId)
+            assertEquals("Map One", viewModel.uiState.value.title)
+            assertEquals("Map One", viewModel.uiState.value.nodeCurrentlyDisplayed?.text)
+
+            // Close clean second map (2 -> 1)
+            viewModel.closeMap(secondId)
+            assertEquals(1, viewModel.uiState.value.openMaps.size)
+
+            // Deduplication by filePath
+            viewModel.registerOrActivateMapSession(title = "Roadmap", filePath = "/tmp/roadmap.mm")
+            val countBeforeDup = viewModel.uiState.value.openMaps.size
+            val wasDup = viewModel.registerOrActivateMapSession(title = "Roadmap", filePath = "/tmp/roadmap.mm")
+            assertTrue(wasDup)
+            assertEquals(countBeforeDup, viewModel.uiState.value.openMaps.size)
+
+            // Closing a dirty map prompts DiscardConfirmation
+            viewModel.addNode("Dirty child")
+            val activeId = assertNotNull(viewModel.uiState.value.activeMapId)
+            viewModel.closeMap(activeId, force = false)
+            assertTrue(viewModel.uiState.value.dialogUiState.dialogType is MainUiState.DialogType.DiscardConfirmation)
+        }
     }
 
     /** Polls [condition] until it stops throwing, or fails after ~2s. */

@@ -33,6 +33,11 @@ interface NodeManagerContract {
     fun createNewMindmap(rootTitle: String = "Central Idea"): Node
 
     /**
+     * Restores an already-parsed [root] node and rebuilds internal node indexes.
+     */
+    fun restoreRootNode(root: Node)
+
+    /**
      * Loads a Freeplane XML (.mm) input stream into the in-memory tree and builds indexes.
      */
     suspend fun loadMindMapFromInputStream(

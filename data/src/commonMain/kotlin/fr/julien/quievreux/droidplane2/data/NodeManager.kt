@@ -307,6 +307,26 @@ class NodeManager(
         return newRoot
     }
 
+    override fun restoreRootNode(root: Node) {
+        rootNode = root
+        val allNodesList = mutableListOf<Node>()
+        val newNodesById = mutableMapOf<String, Node>()
+        val newNodesByNumeric = mutableMapOf<Int, Node>()
+        val stack = ArrayDeque<Node>()
+        stack.addLast(root)
+        while (stack.isNotEmpty()) {
+            val current = stack.removeLast()
+            allNodesList.add(current)
+            newNodesById[current.id] = current
+            newNodesByNumeric[current.numericId] = current
+            for (child in current.childNodes) {
+                stack.addLast(child)
+            }
+        }
+        _allNodes.value = allNodesList
+        updatemMindmapIndexes(MindmapIndexes(newNodesById, newNodesByNumeric))
+    }
+
     override fun getNodeText(node: Node): String? {
         getNodeByID(node.id)?.let { actualNode ->
             // if this is a cloned node, get the text from the original node

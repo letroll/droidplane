@@ -8,7 +8,10 @@
 - [X] T001 [US1] Create `OpenMapSession` and `OpenMapTabUi` models in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/model/OpenMapSession.kt`
 - [X] T002 [US1] Update `MainUiState` to include `openMaps: List<OpenMapTabUi>` and `activeMapId: String?` in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/MainViewModel.kt`
 - [X] T003 [US1] Refactor `MainViewModel` to manage `List<OpenMapSession>`, `switchToMap(mapId)`, `closeMap(mapId, force)`, and file URI deduplication in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/MainViewModel.kt`
-- [ ] T004 [P] [US1] Add unit tests for multi-map open, switch, deduplication, and close (clean & dirty) in `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/MainViewModelTest.kt`
+- [X] T010 [US1] Update `MainViewModel.saveFile` to call `snapshotActiveSession()` and `syncOpenMapsToUiState()` after resetting `hasUnsavedChanges = false` so the active tab's dirty indicator clears immediately (`FR-007`) in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/MainViewModel.kt`
+- [X] T011 [US1] Add `resolveMapTabTitle(filePath, fileToSave, rootNode)` in `MainViewModel.kt` so tab titles use the edited file name without extension, falling back to root node text when unsaved (`FR-009`)
+- [X] T012 [US1] Ensure `snapshotActiveSession()` and `switchToMap()` preserve each session's own `rootNode` / `nodeCurrentlyDisplayed` without mutating other sessions (`FR-008`) in `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/MainViewModel.kt`
+- [X] T004 [P] [US1] Add unit tests for multi-map open, switch, deduplication, and close (clean & dirty) in `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/MainViewModelTest.kt`
 
 ## Phase 2: Large-Screen Tab Bar (US2)
 

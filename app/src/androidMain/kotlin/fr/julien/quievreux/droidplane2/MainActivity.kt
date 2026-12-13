@@ -388,8 +388,9 @@ class MainActivity : FragmentActivity() {
                     Scaffold(
                         modifier = Modifier,
                     topBar = {
+                        val activeTabTitle = state.value.openMaps.firstOrNull { it.isActive }?.title
                         AppTopBar(
-                            text = state.value.title.ifEmpty { stringResource(R.string.app_name) },
+                            text = activeTabTitle ?: state.value.title.ifEmpty { stringResource(R.string.app_name) },
                             hasBackIcon = state.value.canGoBack,
                             onQuery = { query ->
                                 viewModel.search(query)

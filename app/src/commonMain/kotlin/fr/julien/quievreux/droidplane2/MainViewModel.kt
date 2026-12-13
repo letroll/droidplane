@@ -117,17 +117,36 @@ class MainViewModel(
     private val openMapSessions = mutableListOf<OpenMapSession>()
     private var activeMapSessionId: String? = null
 
+    private fun resolveMapTabTitle(
+        filePath: String?,
+        fileToSave: File?,
+        rootNode: Node?,
+    ): String {
+        val decodedPath = filePath?.let { path ->
+            runCatching { java.net.URLDecoder.decode(path, "UTF-8") }.getOrDefault(path)
+        }
+        val fromFile = fileToSave?.nameWithoutExtension?.takeIf { it.isNotBlank() }
+            ?: decodedPath
+                ?.substringAfterLast('/')
+                ?.substringAfterLast(':')
+                ?.substringBeforeLast('.')
+                ?.takeIf { it.isNotBlank() }
+        if (fromFile != null) return fromFile
+        return rootNode?.let { getNodeText(it)?.takeIf { t -> t.isNotBlank() } } ?: "Untitled"
+    }
+
     private fun snapshotActiveSession() {
         val activeId = activeMapSessionId ?: return
         val index = openMapSessions.indexOfFirst { it.id == activeId }
         if (index < 0) return
         val state = _uiState.value
         val existing = openMapSessions[index]
+        val currentRoot = getRootNode() ?: existing.rootNode
         openMapSessions[index] = existing.copy(
-            title = state.title.ifBlank { existing.title },
+            title = resolveMapTabTitle(existing.filePath, fileToSave, currentRoot),
             fileToSave = fileToSave,
-            rootNode = getRootNode() ?: state.nodeCurrentlyDisplayed ?: existing.rootNode,
-            nodeCurrentlyDisplayed = state.nodeCurrentlyDisplayed,
+            rootNode = currentRoot,
+            nodeCurrentlyDisplayed = state.nodeCurrentlyDisplayed ?: existing.nodeCurrentlyDisplayed,
             navigationStack = state.navigationStack,
             canGoBack = state.canGoBack,
             selectedNodeId = state.selectedNodeId,
@@ -189,6 +208,7 @@ class MainViewModel(
         val target = openMapSessions.firstOrNull { it.id == mapId } ?: return
         snapshotActiveSession()
         activeMapSessionId = mapId
+        target.rootNode?.let { nodeManager.restoreRootNode(it) }
         fileToSave = target.fileToSave
         hasUnsavedChanges = target.isDirty
         _uiState.value = _uiState.value.copy(
@@ -332,7 +352,7 @@ class MainViewModel(
                         setMindmapIsLoading(false)
                         val initialCollapsedNodeIds = collectInitialCollapsedNodeIds()
                         val loadedRoot = getRootNode()
-                        val newTitle = loadedRoot?.let { getNodeText(it)?.takeIf { t -> t.isNotBlank() } } ?: "Untitled"
+                        val newTitle = resolveMapTabTitle(filePath, fileToSave, loadedRoot)
                         updateUiState { currentState ->
                             currentState.copy(
                                 title = newTitle,
@@ -1170,6 +1190,8 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
             } else {
                 setDialogState(DialogType.None)
             }
+            snapshotActiveSession()
+            syncOpenMapsToUiState()
             setMindmapIsLoading(false)
         }
     }
@@ -1216,6 +1238,8 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
                     )
                 )
             }
+            snapshotActiveSession()
+            syncOpenMapsToUiState()
             setMindmapIsLoading(false)
         }
     }
@@ -1408,6 +1432,8 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
             setMindmapIsLoading(true)
             val updatedNode = nodeManager.updateNodeText(node.id, newValue)
             hasUnsavedChanges = true
+            snapshotActiveSession()
+            syncOpenMapsToUiState()
             setMindmapIsLoading(false)
             updatedNode?.let { node ->
                 // Reload the displayed node from NodeManager to ensure synchronization
@@ -1493,6 +1519,8 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
             }
         }
         hasUnsavedChanges = false
+        snapshotActiveSession()
+        syncOpenMapsToUiState()
         setDialogState(DialogType.None)
         nodeBeforeFileSave?.let {
             onNodeClick(it)
@@ -1566,16 +1594,21 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
             hasUnsavedChanges = true
             val parent = node.parentNode
             val updatedParent = parent?.id?.let { nodeManager.getNodeByID(it) } ?: parent
-            if (updatedParent != null) {
-                // Show parent's children list without selecting any node (FR-007)
-                val titleText = getNodeText(updatedParent).orEmpty()
-                val canGoBack = updatedParent.parentNode != null
+            val currentDisplayedId = _uiState.value.nodeCurrentlyDisplayed?.id
+            val refreshedDisplayed = when {
+                currentDisplayedId == null || currentDisplayedId == node.id || currentDisplayedId == updatedParent?.id ->
+                    updatedParent
+                else ->
+                    nodeManager.getNodeByID(currentDisplayedId) ?: getRootNode() ?: updatedParent
+            }
+            if (refreshedDisplayed != null) {
+                val titleText = getNodeText(refreshedDisplayed).orEmpty()
+                val canGoBack = refreshedDisplayed.parentNode != null
                 updateUiState { currentState ->
                     currentState.copy(
-                        nodeCurrentlyDisplayed = updatedParent,
+                        nodeCurrentlyDisplayed = refreshedDisplayed,
                         title = titleText,
                         canGoBack = canGoBack,
-                        // Keep navigationStack as-is, don't push parent onto it
                     )
                 }
             }
@@ -1605,6 +1638,8 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
                     )
                 )
             }
+            snapshotActiveSession()
+            syncOpenMapsToUiState()
             setMindmapIsLoading(false)
             setDialogState(DialogType.None)
         }
@@ -1620,9 +1655,12 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
                 val success = nodeManager.restoreSubtree(snapshot)
                 if (success) {
                     undoStack.removeAt(0)
-                    // Navigate to restored node
                     restoredNode = snapshot.rootDeletedNode
-                    restoredNode?.let { showNode(it) }
+                    val currentDisplayedId = _uiState.value.nodeCurrentlyDisplayed?.id
+                    val refreshedDisplayed = currentDisplayedId?.let { nodeManager.getNodeByID(it) } ?: getRootNode()
+                    if (refreshedDisplayed != null) {
+                        updateUiState { it.copy(nodeCurrentlyDisplayed = refreshedDisplayed) }
+                    }
                 }
             }
             updateUiState { currentState ->
@@ -1641,6 +1679,8 @@ nodeFindList:${nodeManager.getSearchResult().map { getNodeText(it) }.joinToStrin
                     snackbarMessage = null
                 )
             }
+            snapshotActiveSession()
+            syncOpenMapsToUiState()
             setMindmapIsLoading(false)
         }
     }

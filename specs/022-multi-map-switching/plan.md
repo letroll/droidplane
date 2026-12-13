@@ -31,6 +31,10 @@ Support editing multiple mind maps in parallel by introducing an `OpenMapSession
   - `openMap(...)` / `createNewMap()`: creates a new `OpenMapSession` (or switches to existing if `fileUri` matches an already-open session).
   - `switchToMap(mapId: String)`: saves current session's transient state (`selectedNodeId`, `collapsedNodeIds`, etc.) and activates the target session.
   - `closeMap(mapId: String, force: Boolean = false)`: if `isDirty && !force`, triggers unsaved-changes confirmation; otherwise removes the session and activates an adjacent session (or empty state if none remain).
+  - `saveFile(outputStream: OutputStream)`: saves the active session's `fileToSave`, sets `hasUnsavedChanges = false`, and calls `snapshotActiveSession()` + `syncOpenMapsToUiState()` so the active tab's dirty indicator clears immediately.
+  - `resolveMapTabTitle(filePath, fileToSave, rootNode)` (`FR-009`): URL-decodes `filePath` and derives the tab/toolbar title from the edited file's name without extension or directory path, falling back to the root node's text when unsaved.
+  - `FR-008`: `NodeManager.restoreRootNode(root)` re-indexes the target session's root node on `switchToMap`, and `snapshotActiveSession` preserves `existing.rootNode` without overwriting it with a drilled-down child node.
+  - `FR-010`: `confirmDelete` and `onUndoDelete` refresh the currently displayed ancestor/root node instead of jumping to the deleted/restored node, and sync the active session snapshot immediately.
 
 ### 2. Large-Screen Tab Bar (`DesktopDroidplaneApp.kt`)
 - Add a `MapTabBar` composable (`app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/ui/components/MapTabBar.kt`) rendered above `MindMapCanvasScreen` in `DesktopDroidplaneApp.kt` when `openMaps.isNotEmpty()`.
