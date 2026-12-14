@@ -162,6 +162,31 @@ object MindMapLayoutEngine {
         )
     }
 
+    /**
+     * Resolves the [BranchDirection] of [node] relative to the root of its tree,
+     * consistent with [computeLayout]: walks up the parent chain to the root,
+     * finds the first-level ancestor of [node] and applies the same partition of
+     * the root children ([Node.position] plus balancing of unassigned children).
+     *
+     * Returns [BranchDirection.ROOT] when [node] is the root itself.
+     */
+    fun resolveBranchDirection(node: Node): BranchDirection {
+        var current = node
+        var firstLevelAncestor: Node? = null
+        while (true) {
+            val parent = current.parentNode ?: break
+            firstLevelAncestor = current
+            current = parent
+        }
+        val ancestor = firstLevelAncestor ?: return BranchDirection.ROOT
+        val (leftChildren, rightChildren) = partitionFirstLevelChildren(current.childNodes)
+        return if (leftChildren.any { it.id == ancestor.id }) {
+            BranchDirection.LEFT
+        } else {
+            BranchDirection.RIGHT
+        }
+    }
+
     private fun partitionFirstLevelChildren(
         children: List<Node>
     ): Pair<List<Node>, List<Node>> {

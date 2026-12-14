@@ -80,8 +80,8 @@ Un utilisateur navigue entre les boutons et champs d'un dialogue avec le clavier
 ### Functional Requirements
 
 - **FR-001**: Le système DOIT permettre de déplacer la sélection entre nœuds avec les touches fléchées (`Haut`, `Bas`, `Gauche`, `Droite`), à l'identique de la navigation Freeplane, lorsqu'une carte est chargée et qu'aucun champ de saisie n'a le focus.
-- **FR-002**: `Flèche droite` DOIT sélectionner le premier enfant déplié du nœud courant, ou déplier le nœud s'il est replié avec des enfants.
-- **FR-003**: `Flèche gauche` DOIT sélectionner le parent du nœud courant, ou replier le nœud s'il est déplié avec des enfants.
+- **FR-002**: Sur le racine et sur les nœuds d'une branche droite du racine, `Flèche droite` DOIT sélectionner le premier enfant déplié du nœud courant, ou déplier le nœud s'il est replié avec des enfants. Sur les nœuds d'une branche gauche du racine, `Flèche droite` DOIT sélectionner le parent.
+- **FR-003**: Sur le racine et sur les nœuds d'une branche droite du racine, `Flèche gauche` DOIT sélectionner le parent du nœud courant, ou replier le nœud s'il est déplié avec des enfants. Sur les nœuds d'une branche gauche du racine, `Flèche gauche` DOIT sélectionner le premier enfant déplié du nœud courant, ou déplier le nœud s'il est replié avec des enfants.
 - **FR-004**: `Flèche haut` et `Flèche bas` DOIVENT sélectionner le frère précédent/suivant dans l'ordre d'affichage, sans bouclage.
 - **FR-005**: La navigation fléchée NE DOIT PAS traverser les descendants d'un nœud replié.
 - **FR-006**: `F2` DOIT démarrer l'édition du titre du nœud sélectionné (champ de saisie focalisé, curseur à la fin du texte existant).
