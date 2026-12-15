@@ -46,7 +46,7 @@ Lorsque le racine n'a aucun enfant du côté indiqué par la flèche pressée (p
 ### Edge Cases
 
 - **Enfants sans côté explicite (équilibrage automatique)** : un enfant de premier niveau sans position attribuée est rangé à gauche ou à droite par les règles d'équilibrage existantes de l'affichage ; la navigation doit le considérer du côté où il est effectivement affiché.
-- **Ordre des enfants d'une même branche** : le « premier enfant » d'une branche est le premier dans l'ordre documentaire de la carte parmi les enfants de ce côté — celui qui apparaît en premier à l'écran dans cette branche.
+- **Ordre des enfants d'une même branche** : le « premier enfant » d'une branche est le premier dans l'ordre d'affichage de la carte parmi les enfants de ce côté — celui qui apparaît en premier à l'écran dans cette branche (tête de la liste partitionnée par le moteur de layout, cf. research D2).
 - **Enfant de premier niveau replié** : le sélectionner ne le déplie pas ; le dépliage reste l'affaire des commandes dédiées (comportement existant inchangé).
 - **Racine replié** : le comportement de repli/dépli existant du racine n'est pas modifié par cette fonctionnalité.
 - **Nœuds profonds (niveau ≥ 2)** : inchangés — seuls le racine et la marche enfant → racine sont concernés.
@@ -58,7 +58,7 @@ Lorsque le racine n'a aucun enfant du côté indiqué par la flèche pressée (p
 ### Functional Requirements
 
 - **FR-001**: Lorsque la sélection est sur un enfant de premier niveau du racine, une seule pression de flèche DOIT déplacer la sélection sur le racine : `Flèche droite` depuis un enfant de la branche gauche, `Flèche gauche` depuis un enfant de la branche droite.
-- **FR-002**: Lorsque la sélection est sur le racine, `Flèche droite` DOIT sélectionner le premier enfant de la branche droite et `Flèche gauche` DOIT sélectionner le premier enfant de la branche gauche, dans l'ordre documentaire de la carte.
+- **FR-002**: Lorsque la sélection est sur le racine, `Flèche droite` DOIT sélectionner le premier enfant de la branche droite et `Flèche gauche` DOIT sélectionner le premier enfant de la branche gauche, dans l'ordre d'affichage de la carte (tête de la liste partitionnée par le moteur de layout, cf. research D2).
 - **FR-003**: Si le racine n'a aucun enfant du côté indiqué par la flèche pressée, la pression DOIT laisser la sélection inchangée (reste sur le racine), sans effet de bord.
 - **FR-004**: Le côté (gauche/droite) de chaque enfant de premier niveau DOIT être déterminé de façon identique à l'affichage de la carte (positions explicites des nœuds + équilibrage automatique des enfants sans position), afin que la navigation corresponde à ce que voit l'utilisateur.
 - **FR-005**: La navigation des nœuds autres que le racine (descendants de niveau ≥ 2) NE DOIT PAS être modifiée : le comportement établi par la navigation clavier existante (feature 021) et sa sensibilité au côté (correctif du bug `keyboard-nav-arrows-inverted`) est préservé.
@@ -83,7 +83,7 @@ Lorsque le racine n'a aucun enfant du côté indiqué par la flèche pressée (p
 
 - Cette fonctionnalité étend la feature 021 (`specs/021-node-keyboard-navigation/spec.md`) et présuppose le correctif du bug `keyboard-nav-arrows-inverted` (flèches sensibles au côté), déjà appliqué dans l'arborescence de travail.
 - Les FR-002/FR-003 de la spec 021 (comportement du racine : premier enfant dans l'ordre brut ; `Flèche gauche` sans effet sur le racine) sont remplacées, pour le racine, par les FR-002/FR-003 de cette spécification.
-- « Premier enfant d'une branche » = premier dans l'ordre documentaire de la carte parmi les enfants de ce côté, cohérent avec l'ordre d'affichage.
+- « Premier enfant d'une branche » = premier dans l'ordre d'affichage de la carte parmi les enfants de ce côté (tête de la liste partitionnée par le moteur de layout, cf. research D2).
 - Sémantique Freeplane conservée : pas de repli vers la branche opposée lorsque le côté ciblé est vide (la sélection reste sur le racine).
 - Aucune donnée nouvelle n'est persistée : le côté des enfants de premier niveau est dérivé des attributs existants et des règles d'équilibrage existantes de l'affichage.
 - Périmètre : uniquement les flèches gauche/droite, le racine et les enfants de premier niveau ; `Flèche haut`/`bas`, la navigation au pointeur et les nœuds profonds sont inchangés.

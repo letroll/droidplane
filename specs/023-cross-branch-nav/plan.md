@@ -18,7 +18,7 @@ Approche technique : logique pure dans `NodeNavigation` (inchangée pour les nœ
 
 **Storage**: N/A — aucune persistance ; le côté des enfants de premier niveau est dérivé à la volée de `Node.position` (attribut Freeplane existant) + règles d'équilibrage de l'affichage
 
-**Testing**: `kotlin.test` + JUnit via Gradle — `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` (même code `commonTest` sur les deux cibles) ; conforme au pattern existant de `NodeNavigationTest`
+**Testing**: **Kotest** (matchers) + JUnit Platform via Gradle — `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` (même code `commonTest` sur les deux cibles) ; migration de `NodeNavigationTest` vers Kotest (research D6 révisée — constitution III, confirmation mainteneur 2026-12-15)
 
 **Target Platform**: Android (minSdk 26, targetSdk 35) et Desktop JVM — code partagé dans `app/src/commonMain`
 
@@ -38,7 +38,7 @@ Approche technique : logique pure dans `NodeNavigation` (inchangée pour les nœ
 |----------|------------|
 | I. Modular Separation of Concerns | ✅ Conformément : modifications confinées à `:app` (`commonMain` : `shortcut/NodeNavigation.kt`, `ui/mindmap/MindMapLayoutEngine.kt`, `res/AppRes.kt`). Aucun changement dans `:data` (le modèle `Node` existant suffit) ni `:core`. |
 | II. Unidirectional Data Flow | ✅ Conformément : `NodeNavigation` reste une logique pure retournant `NavigationResult` (cible / toggleFold) ; la sélection et le dépliage passent par les intents existants du ViewModel (`selectNode`, `toggleNodeCollapse`) via `ShortcutActions` — inchangé. |
-| III. Test-Driven Verification | ✅ Conformément dans l'intent : chaque nouvelle branche de comportement est couverte par des tests automatisés `commonTest` (exécutés sur desktop ET Android). Note de convention : les tests de navigation existants utilisent `kotlin.test` (et non Kotest) ; on suit le pattern du fichier existant `NodeNavigationTest` pour cohésion — la constitution exige la couverture automatisée, pas un frameworkSpecific. Gate qualité : `./gradlew :app:desktopTest` + `:app:testDebugUnitTest` à 100 %. |
+| III. Test-Driven Verification | ✅ Conformément dans l'intent : chaque nouvelle branche de comportement est couverte par des tests automatisés `commonTest` (exécutés sur desktop ET Android). Finding analyze C1 résolu (2026-12-15) : confirmation mainteneur que la clause Kotest couvre la logique de navigation `:app` → `NodeNavigationTest.kt` migré vers Kotest (research D6 révisée), cohérent avec le reste du `commonTest` de `:app`. Gate qualité : `./gradlew :app:desktopTest` + `:app:testDebugUnitTest` à 100 %. |
 | IV. Freeplane Format Compatibility | ✅ Conformément : aucun changement de lecture/écriture `.mm` ; le comportement cible reproduit la sémantique Freeplane (flèches du racine orientées par branche). |
 | V. Performance & Simplicity | ✅ Conformément : O(enfants du racine) par pression, aucune allocation significative, pas de nouvelle abstraction — réutilisation de la partition existante (`partitionFirstLevelChildren`). |
 | VI. SOLID & Complexité | ✅ Conformément : `NodeNavigation` garde sa responsabilité unique ; aucune duplication de la logique de partition (SRP/DRY via le moteur de layout) ; complexité cyclique faible (< 20) ; aucune nouvelle interface superflue. |

@@ -56,6 +56,7 @@ Carte mixte : enfants avec positions explicites des deux côtés + enfants sans 
 ### Scénario D — Racine replié (edge case)
 
 1. Replier le racine (commande dédiée) → `Flèche droite` → **le racine se déplie**, la sélection reste sur le racine (comportement existant, inchangé).
+2. Replier le racine → `Flèche gauche` → **no-op** : la sélection reste sur le racine (comportement existant, inchangé — la sélection par côté ne s'applique que racine déplié, research D3).
 
 ### Scénario E — Non-régression (FR-005)
 

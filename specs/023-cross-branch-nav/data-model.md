@@ -61,7 +61,8 @@ S = racine, déplié :
   Gauche → premier enfant branche gauche (sinon : inchangé)
 
 S = racine, replié (avec enfants) :
-  Droite/Gauche → toggleFold(racine), sélection inchangée   [existant]
+  Droite → toggleFold(racine), sélection inchangée          [existant — dépliage]
+  Gauche → sélection inchangée (no-op)                      [existant]
 
 S = racine, sans enfant :
   Droite/Gauche → inchangé                                   [existant]

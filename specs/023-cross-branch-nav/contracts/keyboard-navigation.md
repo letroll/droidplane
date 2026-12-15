@@ -11,7 +11,8 @@ Contrat comportemental de `NodeNavigation.navigate(selected, direction, isCollap
 | Racine, déplié, a des enfants à droite | `Droite` | `target` = premier enfant de la branche droite (ordre visuel) | FR-002 |
 | Racine, déplié, a des enfants à gauche | `Gauche` | `target` = premier enfant de la branche gauche (ordre visuel) | FR-002 |
 | Racine, déplié, côté cible **vide** | `Droite`/`Gauche` | `target = null`, `toggleFold = null` — sélection inchangée | FR-003 |
-| Racine, replié (avec enfants) | `Droite`/`Gauche` | `toggleFold` = racine, `target = null` (dépliage, comportement existant) | Edge case « Racine replié » |
+| Racine, replié (avec enfants) | `Droite` | `toggleFold` = racine, `target = null` (dépliage — comportement existant) | Edge case « Racine replié » |
+| Racine, replié (avec enfants) | `Gauche` | `target` = null, `toggleFold` = null — no-op (comportement existant : la flèche gauche vise le parent, la racine n'en a pas) | Edge case « Racine replié » |
 | Racine, sans enfant | `Droite`/`Gauche` | `target = null` — inchangé | US2 |
 | Enfant de 1er niveau, branche **droite** | `Droite` | Premier enfant / déplier si replié ; sinon inchangé | FR-005 (existant) |
 | Enfant de 1er niveau, branche **droite** | `Gauche` | `target` = parent (= racine) | FR-001 (existant) |

@@ -41,9 +41,9 @@ Aucun point technique inconnu bloquant (`NEEDS CLARIFICATION`) : le contexte tec
 
 ## D6 — Framework de test
 
-- **Decision**: `kotlin.test` (même fichier `NodeNavigationTest.kt`, cibles `desktopTest` + `testDebugUnitTest`).
-- **Rationale**: cohérence avec les tests de navigation existants (18 tests `kotlin.test`) ; la constitution III exige la couverture automatisée (satisfaite) et cite Kotest/MockK/Turbine pour les opérations de domaine — introduire Kotest dans ce fichier créerait un hybride de styles sans bénéfice.
-- **Alternatives considered**: réécriture en Kotest — rejetée (hors périmètre, refactor non demandé).
+- **Decision**: **Kotest** (matchers + JUnit Platform), même fichier `NodeNavigationTest.kt` — migration des 18 tests existants depuis `kotlin.test` (refactor 1:1 mécanique, sémantique identique), nouveaux tests écrits directement en Kotest. Cibles `desktopTest` + `testDebugUnitTest`.
+- **Rationale**: confirmation mainteneur (2026-12-15, finding analyze C1) que la clause Kotest de la constitution III (L35) couvre la logique de navigation `:app` — opérations de domaine sur l'arbre `Node` ; cohérence avec le reste du `commonTest` de `:app` qui utilise déjà Kotest (`MindMapLayoutEngineTest`, `MainViewModelTest`, `ContentTabViewModelTest`, …). Dépendances déjà déclarées dans `app/build.gradle.kts` (commonTest : kotest, kotest-assertions, kotest-runner-junit5).
+- **Alternatives considered**: conservation de `kotlin.test` (décision initiale) — révisée après confirmation mainteneur que la constitution III s'applique ; amendment de la constitution III pour exempter la navigation — rejeté (affaiblir un principe NON-NEGOTIABLE pour éviter une migration de tests).
 
 ## D7 — Textes d'aide (FR-006)
 
