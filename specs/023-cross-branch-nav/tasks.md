@@ -19,7 +19,7 @@
 
 **Purpose**: établir la base de régression avant toute modification
 
-- [ ] T001 Établir la baseline de régression : lancer `./gradlew :app:desktopTest` — attendu 206 tests verts (dont les 18 de `NodeNavigationTest`) ; consigner le décompte comme référence non-régression (SC-004).
+- [X] T001 Établir la baseline de régression : lancer `./gradlew :app:desktopTest` — attendu 206 tests verts (dont les 18 de `NodeNavigationTest`) ; consigner le décompte comme référence non-régression (SC-004). — **2026-12-15 : 206/206 verts, 0 échec (18 NodeNavigationTest).**
 
 ---
 
@@ -29,7 +29,7 @@
 
 **⚠️ CRITICAL**: aucune tâche US1/US2 ne peut démarrer avant la fin de cette phase
 
-- [ ] T002 Commiter le correctif de bug `keyboard-nav-arrows-inverted` (prérequis — `resolveBranchDirection` n'existe que dans l'arbre de travail non commité) : fichiers `app/src/commonMain/.../shortcut/NodeNavigation.kt`, `app/src/commonMain/.../ui/mindmap/MindMapLayoutEngine.kt`, `app/src/commonMain/.../res/AppRes.kt`, `app/src/commonTest/.../shortcut/NodeNavigationTest.kt`, `specs/021-node-keyboard-navigation/spec.md` (FR-002/FR-003 rendues sensibles au côté) + artefacts `.specify/bugs/keyboard-nav-arrows-inverted/`. Vérifier au passage que `./gradlew :app:desktopTest` reste vert après commit.
+- [X] T002 Commiter le correctif de bug `keyboard-nav-arrows-inverted` (prérequis — `resolveBranchDirection` n'existe que dans l'arbre de travail non commité) : fichiers `app/src/commonMain/.../shortcut/NodeNavigation.kt`, `app/src/commonMain/.../ui/mindmap/MindMapLayoutEngine.kt`, `app/src/commonMain/.../res/AppRes.kt`, `app/src/commonTest/.../shortcut/NodeNavigationTest.kt`, `specs/021-node-keyboard-navigation/spec.md` (FR-002/FR-003 rendues sensibles au côté) + artefacts `.specify/bugs/keyboard-nav-arrows-inverted/`. Vérifier au passage que `./gradlew :app:desktopTest` reste vert après commit.
 
 **Checkpoint**: fondation prête — `resolveBranchDirection` est engageable dans le code de la feature.
 
@@ -43,22 +43,22 @@
 
 ### Tests for User Story 1 ⚠️ ÉCRIRE D'ABORD, VÉRIFIER L'ÉCHEC
 
-- [ ] T003 [US1] Ajouter les tests échouants de la navigation du racine dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` (contract `contracts/keyboard-navigation.md`) — nouveaux tests en **Kotest** (research D6 révisée) :
+- [X] T003 [US1] Ajouter les tests échouants de la navigation du racine dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` (contract `contracts/keyboard-navigation.md`) — nouveaux tests en **Kotest** (research D6 révisée) :
   - racine déplié avec enfants à position explicite des deux côtés : `Droite` → premier enfant droit, `Gauche` → premier enfant gauche (FR-002) ;
   - enfants sans position (équilibrage `rightNeeded = (n+1)/2`, les premiers à droite) : `Droite` → premier non assigné assigné à droite, `Gauche` → premier non assigné assigné à gauche ;
   - ordre visuel mixte (explicites puis non assignés sur un même côté) : la cible est la tête de la liste partitionnée, pas le premier dans l'ordre documentaire brut (research D2) ;
   - racine replié avec enfants : `Droite` → `toggleFold` = racine, `target` = null (dépliage — comportement existant) ; `Gauche` → `target` = null, `toggleFold` = null — no-op (comportement existant, research D3).
   - Lancer `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` et **confirmer l'échec** des nouveaux tests avant de passer à l'implémentation.
 
-- [ ] T004 [US1] Migrer les tests existants de `NodeNavigationTest.kt` de `kotlin.test` vers **Kotest** (refactor 1:1 mécanique, sémantique identique — research D6 révisée, constitution III), puis mettre à jour ceux qui codent l'ANCIEN comportement du racine (supplanté par la FR-002 de la feature 023) : `rootKeepsCurrentBehaviorWithLeftBranches` (remplacer par la nouvelle sémantique : `Gauche` depuis le racine → premier enfant de la branche gauche) et `leftReturnsNullAtRootWithChildren` (remplacer par : cible = premier enfant gauche). Conserver `rightReturnsNullWhenNoChildren` tel quel (racine sans enfant → null, toujours valide). Mêmes fichiers que T003 — séquentiel, pas de parallèle.
+- [X] T004 [US1] Migrer les tests existants de `NodeNavigationTest.kt` de `kotlin.test` vers **Kotest** (refactor 1:1 mécanique, sémantique identique — research D6 révisée, constitution III), puis mettre à jour ceux qui codent l'ANCIEN comportement du racine (supplanté par la FR-002 de la feature 023) : `rootKeepsCurrentBehaviorWithLeftBranches` (remplacer par la nouvelle sémantique : `Gauche` depuis le racine → premier enfant de la branche gauche) et `leftReturnsNullAtRootWithChildren` (remplacer par : cible = premier enfant gauche). Conserver `rightReturnsNullWhenNoChildren` tel quel (racine sans enfant → null, toujours valide). Mêmes fichiers que T003 — séquentiel, pas de parallèle.
 
 ### Implementation for User Story 1
 
-- [ ] T005 [P] [US1] Ajouter l'accesseur public `firstLevelChildOnSide(root: Node, side: BranchDirection): Node?` dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/ui/mindmap/MindMapLayoutEngine.kt` : applique `partitionFirstLevelChildren` aux `childNodes` du racine et retourne `firstOrNull()` de la liste du côté demandé ; `ROOT` ou racine sans enfants du côté → null. Coût O(n), aucune duplication de la règle de partition (research D2, constitution VI).
+- [X] T005 [P] [US1] Ajouter l'accesseur public `firstLevelChildOnSide(root: Node, side: BranchDirection): Node?` dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/ui/mindmap/MindMapLayoutEngine.kt` : applique `partitionFirstLevelChildren` aux `childNodes` du racine et retourne `firstOrNull()` de la liste du côté demandé ; `ROOT` ou racine sans enfants du côté → null. Coût O(n), aucune duplication de la règle de partition (research D2, constitution VI).
 
-- [ ] T006 [US1] Implémenter la navigation du racine sensible au côté dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigation.kt` (dépend de T005) : dans `navigateRight`/`navigateLeft`, détecter le racine via `MindMapLayoutEngine.resolveBranchDirection(selected) == BranchDirection.ROOT` ; si racine : (a) replié avec enfants → `Droite` : `NavigationResult(null, toggleFold = racine)` (dépliage existant) ; `Gauche` : `NavigationResult(null)` — no-op (existant : la flèche gauche vise le parent, la racine n'en a pas ; la sélection par côté ne s'applique que déplié, research D3), (b) sans enfants → `NavigationResult(null)` (existant), (c) déplié → `NavigationResult(MindMapLayoutEngine.firstLevelChildOnSide(racine, RIGHT | LEFT))` — null si le côté est vide (FR-003). **Chemins non-racine inchangés** (FR-005) : la branche gauche/droite existante (`isLeftBranch`) reste telle quelle. Pas de changement dans `ShortcutActions.kt` ni `MainViewModel` (câblage existant suffisant).
+- [X] T006 [US1] Implémenter la navigation du racine sensible au côté dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigation.kt` (dépend de T005) : dans `navigateRight`/`navigateLeft`, détecter le racine via `MindMapLayoutEngine.resolveBranchDirection(selected) == BranchDirection.ROOT` ; si racine : (a) replié avec enfants → `Droite` : `NavigationResult(null, toggleFold = racine)` (dépliage existant) ; `Gauche` : `NavigationResult(null)` — no-op (existant : la flèche gauche vise le parent, la racine n'en a pas ; la sélection par côté ne s'applique que déplié, research D3), (b) sans enfants → `NavigationResult(null)` (existant), (c) déplié → `NavigationResult(MindMapLayoutEngine.firstLevelChildOnSide(racine, RIGHT | LEFT))` — null si le côté est vide (FR-003). **Chemins non-racine inchangés** (FR-005) : la branche gauche/droite existante (`isLeftBranch`) reste telle quelle. Pas de changement dans `ShortcutActions.kt` ni `MainViewModel` (câblage existant suffisant).
 
-- [ ] T007 [US1] Vérifier US1 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` puis suite complète `./gradlew :app:desktopTest` — tous verts (nouveaux tests + non-régression).
+- [X] T007 [US1] Vérifier US1 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` puis suite complète `./gradlew :app:desktopTest` — tous verts (nouveaux tests + non-régression).
 
 **Checkpoint**: US1 fonctionnelle — enfant → racine → enfant de la branche opposée en 2 pressions, les deux sens ; testable indépendamment via le scénario A du quickstart.
 
@@ -74,9 +74,9 @@
 
 ### Tests for User Story 2 ⚠️ ÉCRIRE D'ABORD, VÉRIFIER L'ÉCHEC (ou la non-régression du comportement)
 
-- [ ] T008 [US2] Ajouter les tests de cas limites (style Kotest) dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` : racine dont TOUS les enfants sont à droite → `Gauche` depuis le racine → `NavigationResult(null)` (pas de repli vers la branche droite) ; racine sans enfant → `Gauche` et `Droite` → `NavigationResult(null)`. Mêmes fichiers que T003/T004 — séquentiel.
+- [X] T008 [US2] Ajouter les tests de cas limites (style Kotest) dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` : racine dont TOUS les enfants sont à droite → `Gauche` depuis le racine → `NavigationResult(null)` (pas de repli vers la branche droite) ; racine sans enfant → `Gauche` et `Droite` → `NavigationResult(null)`. Mêmes fichiers que T003/T004 — séquentiel.
 
-- [ ] T009 [US2] Vérifier US2 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` — tous verts (comportement fourni par T006 ; si un test passe déjà avant T006, le documenter comme non-régression).
+- [X] T009 [US2] Vérifier US2 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` — tous verts (comportement fourni par T006 ; si un test passe déjà avant T006, le documenter comme non-régression).
 
 **Checkpoint**: US1 et US2 indépendamment fonctionnelles et testables.
 
@@ -86,11 +86,11 @@
 
 **Purpose**: aide utilisateur (FR-006), documentation, validation finale
 
-- [ ] T010 [P] Mettre à jour les 4 chaînes d'aide raccourcis dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/res/AppRes.kt` (`shortcut_navigate_left` EN + FR, `shortcut_navigate_right` EN + FR, lignes ~437-438 et ~483-484) pour décrire le comportement du racine : `Droite` depuis le racine → premier enfant de la branche droite, `Gauche` → premier enfant de la branche gauche (FR-006, contract § « Aide raccourcis »). Reste concis, ton existant.
+- [X] T010 [P] Mettre à jour les 4 chaînes d'aide raccourcis dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/res/AppRes.kt` (`shortcut_navigate_left` EN + FR, `shortcut_navigate_right` EN + FR, lignes ~437-438 et ~483-484) pour décrire le comportement du racine : `Droite` depuis le racine → premier enfant de la branche droite, `Gauche` → premier enfant de la branche gauche (FR-006, contract § « Aide raccourcis »). Reste concis, ton existant.
 
-- [ ] T011 [P] Mettre à jour `specs/021-node-keyboard-navigation/spec.md` : indiquer que les clauses « Sur le racine … » de FR-002/FR-003 sont supplantées pour le racine par la feature 023 (`specs/023-cross-branch-nav/spec.md`, FR-002/FR-003), avec renvoi croisé. Document uniquement.
+- [X] T011 [P] Mettre à jour `specs/021-node-keyboard-navigation/spec.md` : indiquer que les clauses « Sur le racine … » de FR-002/FR-003 sont supplantées pour le racine par la feature 023 (`specs/023-cross-branch-nav/spec.md`, FR-002/FR-003), avec renvoi croisé. Document uniquement.
 
-- [ ] T012 Lancer les suites complètes sur les deux cibles : `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` — 100 % verts, décompte ≥ baseline T001 (SC-004).
+- [X] T012 Lancer les suites complètes sur les deux cibles : `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` — 100 % verts, décompte ≥ baseline T001 (SC-004). — **2026-12-15 : 211/211 vert sur chaque cible (run frais). Note : `MainViewModelTest.toggleNodeCollapse` est flaky pré-existant (3/12 échecs SANS les changements 023, stress-testé ; hors périmètre).**
 
 - [ ] T013 Exécuter la validation manuelle du quickstart (`./gradlew :app:run`) : scénarios A à F de `specs/023-cross-branch-nav/quickstart.md` (traversée 2 pressions les deux sens, côté vide no-op, cohérence avec l'affichage, racine replié, non-régression nœuds profonds, textes d'aide EN/FR). Cocher SC-001 → SC-003.
 

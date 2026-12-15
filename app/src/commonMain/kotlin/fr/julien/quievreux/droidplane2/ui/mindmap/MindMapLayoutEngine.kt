@@ -187,6 +187,24 @@ object MindMapLayoutEngine {
         }
     }
 
+    /**
+     * Returns the first first-level child of [root] rendered on [side], using the
+     * same partition as [computeLayout] ([partitionFirstLevelChildren]) so that
+     * navigation stays consistent with the rendered layout (feature 023, FR-004).
+     *
+     * The returned node is the head of the partitioned list of [side]: explicit
+     * children of that side first (document order), then balanced unassigned ones.
+     *
+     * Returns null when [side] is [BranchDirection.ROOT] or when [root] has no
+     * first-level child rendered on that side (empty side, FR-003).
+     */
+    fun firstLevelChildOnSide(root: Node, side: BranchDirection): Node? {
+        if (side == BranchDirection.ROOT) return null
+        val (leftChildren, rightChildren) = partitionFirstLevelChildren(root.childNodes)
+        val children = if (side == BranchDirection.LEFT) leftChildren else rightChildren
+        return children.firstOrNull()
+    }
+
     private fun partitionFirstLevelChildren(
         children: List<Node>
     ): Pair<List<Node>, List<Node>> {
