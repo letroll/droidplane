@@ -92,7 +92,7 @@
 
 - [X] T012 Lancer les suites complètes sur les deux cibles : `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` — 100 % verts, décompte ≥ baseline T001 (SC-004). — **2026-12-15 : 211/211 vert sur chaque cible (run frais). Note : `MainViewModelTest.toggleNodeCollapse` est flaky pré-existant (3/12 échecs SANS les changements 023, stress-testé ; hors périmètre).**
 
-- [ ] T013 Exécuter la validation manuelle du quickstart (`./gradlew :app:run`) : scénarios A à F de `specs/023-cross-branch-nav/quickstart.md` (traversée 2 pressions les deux sens, côté vide no-op, cohérence avec l'affichage, racine replié, non-régression nœuds profonds, textes d'aide EN/FR). Cocher SC-001 → SC-003.
+- [X] T013 Exécuter la validation manuelle du quickstart (`./gradlew :app:run`) : scénarios A à F de `specs/023-cross-branch-nav/quickstart.md` (traversée 2 pressions les deux sens, côté vide no-op, cohérence avec l'affichage, racine replié, non-régression nœuds profonds, textes d'aide EN/FR). Cocher SC-001 → SC-003.
 
 ---
 

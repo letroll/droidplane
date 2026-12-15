@@ -75,3 +75,5 @@ Carte mixte : enfants avec positions explicites des deux côtés + enfants sans 
 | SC-002 — côté vide : sélection inchangée | B |
 | SC-003 — cible = branche de la flèche, cohérente avec l'affichage | C |
 | SC-004 — suites de tests 100 % vertes | Validation automatisée |
+
+> **Validation manuelle (2026-12-15)** : SC-001, SC-002 et SC-003 validés par le mainteneur sur l'application desktop (carte `carte-mixte.mm`, scénarios A à F — validation effectuée via l'app de la branche `024-branch-iteration`, qui contient le comportement 023 inchangé). SC-004 validé automatiquement : 211/211 tests verts sur `desktopTest` et `testDebugUnitTest` (T012).
