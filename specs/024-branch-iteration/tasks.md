@@ -97,7 +97,7 @@
 
 - [X] T010 Lancer les suites complètes sur les deux cibles : `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` — 100 % verts, décompte ≥ baseline T001 + nouveaux tests 024 (211 + ~7 attendu, consigner le décompte réel — SC-004). Note flaky pré-existant : `MainViewModelTest.toggleNodeCollapse`.
 
-- [ ] T011 Exécuter la validation manuelle du quickstart (`./gradlew :app:run`) : scénarios A à E de `specs/024-branch-iteration/quickstart.md` (parcours racine → L1 → U3 et racine → R1 → U1 → U2, bords de branche sans saut inter-branche, cohérence avec l'affichage y compris `U3` équilibré, non-régression niveau ≥ 2 / racine / branche à un enfant, textes d'aide EN/FR). Carte : `/tmp/opencode/feature-023-validation/carte-mixte.mm` (réutilisable de la 023). Cocher SC-001 → SC-003.
+- [X] T011 Exécuter la validation manuelle du quickstart (`./gradlew :app:run`) : scénarios A à E de `specs/024-branch-iteration/quickstart.md` (parcours racine → L1 → U3 et racine → R1 → U1 → U2, bords de branche sans saut inter-branche, cohérence avec l'affichage y compris `U3` équilibré, non-régression niveau ≥ 2 / racine / branche à un enfant, textes d'aide EN/FR). Carte : `/tmp/opencode/feature-023-validation/carte-mixte.mm` (réutilisable de la 023). Cocher SC-001 → SC-003.
 
 ---
 

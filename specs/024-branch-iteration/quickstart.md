@@ -68,3 +68,5 @@ Ouvrir la carte de validation (réutilisable de la 023 : `/tmp/opencode/feature-
 | SC-002 — 0 saut inter-branche, bords = sélection inchangée | B |
 | SC-003 — sélection = nœud affiché juste au-dessus/au-dessous (y compris équilibrés) | C |
 | SC-004 — suites 021/023 + nouveaux tests 100 % verts, non-régression | D + Validation automatisée |
+
+> **Validation manuelle (2026-12-15)** : SC-001, SC-002 et SC-003 validés par le mainteneur sur l'application desktop (carte `carte-mixte.mm`, scénarios A à E). SC-004 validé automatiquement : 218/218 tests verts sur `desktopTest` et `testDebugUnitTest` (baseline 211 + 7 nouveaux tests 024).
