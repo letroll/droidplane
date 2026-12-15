@@ -432,8 +432,8 @@ object AppRes {
         string.shortcut_zoom_out to "Zoom out",
         string.shortcut_show_reference to "Show keyboard shortcuts",
         string.shortcut_close to "Close",
-        string.shortcut_navigate_up to "Previous sibling",
-        string.shortcut_navigate_down to "Next sibling",
+        string.shortcut_navigate_up to "Previous node in the branch (display order)",
+        string.shortcut_navigate_down to "Next node in the branch (display order)",
         string.shortcut_navigate_left to "Parent or collapse (first child or expand on left branches; first left child at root)",
         string.shortcut_navigate_right to "First child or expand (parent or collapse on left branches; first right child at root)",
         string.shortcut_edit_title to "Edit node title"
@@ -478,8 +478,8 @@ object AppRes {
         string.shortcut_zoom_out to "Zoom arrière",
         string.shortcut_show_reference to "Afficher les raccourcis clavier",
         string.shortcut_close to "Fermer",
-        string.shortcut_navigate_up to "Frère précédent",
-        string.shortcut_navigate_down to "Frère suivant",
+        string.shortcut_navigate_up to "Nœud précédent de la branche (ordre d'affichage)",
+        string.shortcut_navigate_down to "Nœud suivant de la branche (ordre d'affichage)",
         string.shortcut_navigate_left to "Parent ou replier (premier enfant ou déplier sur les branches gauches ; premier enfant gauche sur le racine)",
         string.shortcut_navigate_right to "Premier enfant ou déplier (parent ou replier sur les branches gauches ; premier enfant droit sur le racine)",
         string.shortcut_edit_title to "Modifier le titre du nœud"

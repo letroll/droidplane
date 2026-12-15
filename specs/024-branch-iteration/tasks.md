@@ -21,7 +21,7 @@
 
 **Purpose**: établir la base de régression et vérifier le prérequis 023 avant toute modification
 
-- [ ] T001 Établir la baseline de régression : lancer `./gradlew :app:desktopTest` — attendu **211 tests verts** (post-023, dont les 23 de `NodeNavigationTest`) ; consigner le décompte comme référence non-régression (SC-004). Vérifier au passage la présence des API 023 dans l'arbre (`firstLevelChildOnSide`, `resolveBranchDirection`, `isRoot` dans `app/src/commonMain/.../shortcut/NodeNavigation.kt` et `app/src/commonMain/.../ui/mindmap/MindMapLayoutEngine.kt`). Note : `MainViewModelTest.toggleNodeCollapse` est flaky pré-existant (documenté tasks 023 T012 — hors périmètre).
+- [X] T001 Établir la baseline de régression : lancer `./gradlew :app:desktopTest` — attendu **211 tests verts** (post-023, dont les 23 de `NodeNavigationTest`) ; consigner le décompte comme référence non-régression (SC-004). Vérifier au passage la présence des API 023 dans l'arbre (`firstLevelChildOnSide`, `resolveBranchDirection`, `isRoot` dans `app/src/commonMain/.../shortcut/NodeNavigation.kt` et `app/src/commonMain/.../ui/mindmap/MindMapLayoutEngine.kt`). Note : `MainViewModelTest.toggleNodeCollapse` est flaky pré-existant (documenté tasks 023 T012 — hors périmètre).
 
 ---
 
@@ -31,7 +31,7 @@
 
 **⚠️ CRITICAL**: aucune tâche US1 ne peut démarrer avant la fin de cette phase
 
-- [ ] T002 [P] Ajouter l'accesseur public ordonné `firstLevelChildrenOnSide(root: Node, side: BranchDirection): List<Node>` dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/ui/mindmap/MindMapLayoutEngine.kt` : applique `partitionFirstLevelChildren` aux `childNodes` du racine et retourne la liste partitionnée du côté demandé dans l'ordre d'affichage (tête → queue : explicites d'abord dans l'ordre documentaire, puis les non assignés équilibrés avec `rightNeeded = (unassigned.size + 1) / 2`) ; `ROOT` → liste vide. Refactorer `firstLevelChildOnSide` pour déléguer dessus (`firstOrNull()`) sans changer son comportement. Coût O(n), aucune duplication de la règle de partition (research D2, constitution VI — DRY/SRP). Vérifier : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` toujours vert (refactor sans changement de comportement).
+- [X] T002 [P] Ajouter l'accesseur public ordonné `firstLevelChildrenOnSide(root: Node, side: BranchDirection): List<Node>` dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/ui/mindmap/MindMapLayoutEngine.kt` : applique `partitionFirstLevelChildren` aux `childNodes` du racine et retourne la liste partitionnée du côté demandé dans l'ordre d'affichage (tête → queue : explicites d'abord dans l'ordre documentaire, puis les non assignés équilibrés avec `rightNeeded = (unassigned.size + 1) / 2`) ; `ROOT` → liste vide. Refactorer `firstLevelChildOnSide` pour déléguer dessus (`firstOrNull()`) sans changer son comportement. Coût O(n), aucune duplication de la règle de partition (research D2, constitution VI — DRY/SRP). Vérifier : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` toujours vert (refactor sans changement de comportement).
 
 **Checkpoint**: accesseur ordonné en place, suite verte — l'implémentation US1 peut démarrer.
 
@@ -45,7 +45,7 @@
 
 ### Tests for User Story 1 ⚠️ ÉCRIRE D'ABORD, VÉRIFIER L'ÉCHEC
 
-- [ ] T003 [US1] Ajouter les tests échouants du parcours dans la branche dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` (contract `contracts/branch-iteration.md`), style Kotest existant — carte de référence « carte mixte » : enfants du racine `[L1(position=left), R1(position=right), U1, U2, U3]` → partition affichée droite = `[R1, U1, U2]`, gauche = `[L1, U3]` :
+- [X] T003 [US1] Ajouter les tests échouants du parcours dans la branche dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` (contract `contracts/branch-iteration.md`), style Kotest existant — carte de référence « carte mixte » : enfants du racine `[L1(position=left), R1(position=right), U1, U2, U3]` → partition affichée droite = `[R1, U1, U2]`, gauche = `[L1, U3]` :
   - `Bas` depuis `L1` → `U3` (deuxième enfant affiché de la branche gauche — FR-001, SC-001) ;
   - `Haut` depuis `U3` → `L1` (nœud affiché juste au-dessus, même branche) ;
   - `Bas` depuis `R1` → `U1` (deuxième enfant de la branche droite — US1 scénario 3) ;
@@ -56,9 +56,9 @@
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] Implémenter le parcours dans la branche au premier niveau dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigation.kt` (dépend de T002 + T003) : dans `navigateUp`/`navigateDown`, si `isRoot(selected.parentNode)` (premier niveau — research D3), la liste de parcours est `MindMapLayoutEngine.firstLevelChildrenOnSide(parent, MindMapLayoutEngine.resolveBranchDirection(selected))` (ordre d'affichage) ; sinon elle reste `parent.childNodes` (ordre documentaire = ordre d'affichage aux niveaux ≥ 2 — research D1). Indexer la liste par `id` : `Haut` → index ≤ 0 → `NavigationResult(null)`, sinon `list[index - 1]` ; `Bas` → index < 0 ou ≥ dernier → `NavigationResult(null)`, sinon `list[index + 1]`. `toggleFold` **toujours `null`** (INV-4). **Chemins inchangés** (FR-005) : racine (no-op vertical existant + horizontal 023), niveaux ≥ 2, flèches gauche/droite. Pas de changement de signature publique ; pas de changement dans `ShortcutActions.kt` ni `MainViewModel` (câblage existant suffisant).
+- [X] T004 [US1] Implémenter le parcours dans la branche au premier niveau dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigation.kt` (dépend de T002 + T003) : dans `navigateUp`/`navigateDown`, si `isRoot(selected.parentNode)` (premier niveau — research D3), la liste de parcours est `MindMapLayoutEngine.firstLevelChildrenOnSide(parent, MindMapLayoutEngine.resolveBranchDirection(selected))` (ordre d'affichage) ; sinon elle reste `parent.childNodes` (ordre documentaire = ordre d'affichage aux niveaux ≥ 2 — research D1). Indexer la liste par `id` : `Haut` → index ≤ 0 → `NavigationResult(null)`, sinon `list[index - 1]` ; `Bas` → index < 0 ou ≥ dernier → `NavigationResult(null)`, sinon `list[index + 1]`. `toggleFold` **toujours `null`** (INV-4). **Chemins inchangés** (FR-005) : racine (no-op vertical existant + horizontal 023), niveaux ≥ 2, flèches gauche/droite. Pas de changement de signature publique ; pas de changement dans `ShortcutActions.kt` ni `MainViewModel` (câblage existant suffisant).
 
-- [ ] T005 [US1] Vérifier US1 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` puis suite complète `./gradlew :app:desktopTest` — tous verts (nouveaux tests + non-régression).
+- [X] T005 [US1] Vérifier US1 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` puis suite complète `./gradlew :app:desktopTest` — tous verts (nouveaux tests + non-régression).
 
 **Checkpoint**: US1 fonctionnelle — tout enfant de premier niveau atteignable en 1 + (position dans la branche) pressions depuis le racine ; testable indépendamment via le scénario A du quickstart.
 
@@ -74,14 +74,14 @@
 
 ### Tests for User Story 2 ⚠️ ÉCRIRE D'ABORD (ou la non-régression du comportement)
 
-- [ ] T006 [US2] Ajouter les tests de cas limites (style Kotest) dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` (carte mixte de T003) :
+- [X] T006 [US2] Ajouter les tests de cas limites (style Kotest) dans `app/src/commonTest/kotlin/fr/julien/quievreux/droidplane2/shortcut/NodeNavigationTest.kt` (carte mixte de T003) :
   - `Haut` depuis `L1` (tête branche gauche) → `NavigationResult(null)` — pas de bouclage vers la queue (US2 scénario 1) ;
   - `Bas` depuis `U3` (queue branche gauche) → `NavigationResult(null)` — pas de bouclage, pas de saut vers la branche droite (US2 scénario 2) ;
   - `Bas` depuis `U2` (queue branche droite) → `NavigationResult(null)` — **aucun saut vers `U3`** (branche gauche) : c'est le test clé qui échouerait sous l'ancien ordre documentaire (research D5) (US2 scénario 3, SC-002) ;
   - branche à un seul enfant de premier niveau (ex. racine + `[r1(position=right), l1(position=left)]` → droite = `[r1]`, gauche = `[l1]`) : `Haut` et `Bas` depuis `r1` et depuis `l1` → `NavigationResult(null)` (edge case « branche à un seul enfant », data-model).
   - Mêmes fichiers que T003 — séquentiel, pas de parallèle.
 
-- [ ] T007 [US2] Vérifier US2 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` puis suite complète `./gradlew :app:desktopTest` — tous verts. Documenter dans la commit note quels tests passaient déjà sous l'ancien comportement (no-ops tête/queue coïncidaient avec l'ordre documentaire) vs ceux qui dépendent de T004 (test de saut inter-branche).
+- [X] T007 [US2] Vérifier US2 : `./gradlew :app:desktopTest --tests "*.NodeNavigationTest"` puis suite complète `./gradlew :app:desktopTest` — tous verts. Documenter dans la commit note quels tests passaient déjà sous l'ancien comportement (no-ops tête/queue coïncidaient avec l'ordre documentaire) vs ceux qui dépendent de T004 (test de saut inter-branche).
 
 **Checkpoint**: US1 et US2 indépendamment fonctionnelles et testables.
 
@@ -91,11 +91,11 @@
 
 **Purpose**: aide utilisateur (FR-006), documentation, validation finale
 
-- [ ] T008 [P] Mettre à jour les 4 chaînes d'aide raccourcis dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/res/AppRes.kt` (`shortcut_navigate_up` EN + FR, `shortcut_navigate_down` EN + FR, lignes ~435-436 et ~481-482) pour décrire le parcours **dans la même branche, dans l'ordre d'affichage** (FR-006, contract § « Aide raccourcis », research D7). Proposition : EN « Previous/Next node in the branch (display order) », FR « Nœud précédent/suivant de la branche (ordre d'affichage) ». Reste concis, ton existant ; formulation exacte libre si elle respecte le sens.
+- [X] T008 [P] Mettre à jour les 4 chaînes d'aide raccourcis dans `app/src/commonMain/kotlin/fr/julien/quievreux/droidplane2/res/AppRes.kt` (`shortcut_navigate_up` EN + FR, `shortcut_navigate_down` EN + FR, lignes ~435-436 et ~481-482) pour décrire le parcours **dans la même branche, dans l'ordre d'affichage** (FR-006, contract § « Aide raccourcis », research D7). Proposition : EN « Previous/Next node in the branch (display order) », FR « Nœud précédent/suivant de la branche (ordre d'affichage) ». Reste concis, ton existant ; formulation exacte libre si elle respecte le sens.
 
-- [ ] T009 [P] Mettre à jour `specs/021-node-keyboard-navigation/spec.md` : ajouter après la FR-004 une note de traçabilité indiquant que le premier niveau est aligné sur cette FR par la feature 024 (`specs/024-branch-iteration/spec.md`) — l'implémentation initiale parcourait l'ordre brut des frères (research D8, précédent : note de supersession 023 T011). Aucun texte de la 021 remplacé. Document uniquement.
+- [X] T009 [P] Mettre à jour `specs/021-node-keyboard-navigation/spec.md` : ajouter après la FR-004 une note de traçabilité indiquant que le premier niveau est aligné sur cette FR par la feature 024 (`specs/024-branch-iteration/spec.md`) — l'implémentation initiale parcourait l'ordre brut des frères (research D8, précédent : note de supersession 023 T011). Aucun texte de la 021 remplacé. Document uniquement.
 
-- [ ] T010 Lancer les suites complètes sur les deux cibles : `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` — 100 % verts, décompte ≥ baseline T001 + nouveaux tests 024 (211 + ~7 attendu, consigner le décompte réel — SC-004). Note flaky pré-existant : `MainViewModelTest.toggleNodeCollapse`.
+- [X] T010 Lancer les suites complètes sur les deux cibles : `./gradlew :app:desktopTest` et `./gradlew :app:testDebugUnitTest` — 100 % verts, décompte ≥ baseline T001 + nouveaux tests 024 (211 + ~7 attendu, consigner le décompte réel — SC-004). Note flaky pré-existant : `MainViewModelTest.toggleNodeCollapse`.
 
 - [ ] T011 Exécuter la validation manuelle du quickstart (`./gradlew :app:run`) : scénarios A à E de `specs/024-branch-iteration/quickstart.md` (parcours racine → L1 → U3 et racine → R1 → U1 → U2, bords de branche sans saut inter-branche, cohérence avec l'affichage y compris `U3` équilibré, non-régression niveau ≥ 2 / racine / branche à un enfant, textes d'aide EN/FR). Carte : `/tmp/opencode/feature-023-validation/carte-mixte.mm` (réutilisable de la 023). Cocher SC-001 → SC-003.
 
