@@ -162,6 +162,49 @@ object MindMapLayoutEngine {
         )
     }
 
+    /**
+     * Resolves the [BranchDirection] of [node] relative to the root of its tree,
+     * consistent with [computeLayout]: walks up the parent chain to the root,
+     * finds the first-level ancestor of [node] and applies the same partition of
+     * the root children ([Node.position] plus balancing of unassigned children).
+     *
+     * Returns [BranchDirection.ROOT] when [node] is the root itself.
+     */
+    fun resolveBranchDirection(node: Node): BranchDirection {
+        var current = node
+        var firstLevelAncestor: Node? = null
+        while (true) {
+            val parent = current.parentNode ?: break
+            firstLevelAncestor = current
+            current = parent
+        }
+        val ancestor = firstLevelAncestor ?: return BranchDirection.ROOT
+        val (leftChildren, rightChildren) = partitionFirstLevelChildren(current.childNodes)
+        return if (leftChildren.any { it.id == ancestor.id }) {
+            BranchDirection.LEFT
+        } else {
+            BranchDirection.RIGHT
+        }
+    }
+
+    /**
+     * Returns the first first-level child of [root] rendered on [side], using the
+     * same partition as [computeLayout] ([partitionFirstLevelChildren]) so that
+     * navigation stays consistent with the rendered layout (feature 023, FR-004).
+     *
+     * The returned node is the head of the partitioned list of [side]: explicit
+     * children of that side first (document order), then balanced unassigned ones.
+     *
+     * Returns null when [side] is [BranchDirection.ROOT] or when [root] has no
+     * first-level child rendered on that side (empty side, FR-003).
+     */
+    fun firstLevelChildOnSide(root: Node, side: BranchDirection): Node? {
+        if (side == BranchDirection.ROOT) return null
+        val (leftChildren, rightChildren) = partitionFirstLevelChildren(root.childNodes)
+        val children = if (side == BranchDirection.LEFT) leftChildren else rightChildren
+        return children.firstOrNull()
+    }
+
     private fun partitionFirstLevelChildren(
         children: List<Node>
     ): Pair<List<Node>, List<Node>> {

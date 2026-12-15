@@ -1,6 +1,8 @@
 package fr.julien.quievreux.droidplane2.shortcut
 
 import fr.julien.quievreux.droidplane2.data.model.Node
+import fr.julien.quievreux.droidplane2.ui.mindmap.BranchDirection
+import fr.julien.quievreux.droidplane2.ui.mindmap.MindMapLayoutEngine
 
 /**
  * Direction de navigation au clavier dans l'arbre.
@@ -26,6 +28,19 @@ data class NavigationResult(
 /**
  * Logique pure de déplacement dans l'arbre, indépendante de Compose.
  *
+ * La correspondance des flèches gauche/droite dépend du côté du nœud sélectionné
+ * par rapport au racine (sémantique Freeplane) : sur une branche gauche, les
+ * enfants sont dessinés à gauche du parent, donc `Gauche` va vers les enfants et
+ * `Droite` va vers le parent (comportement inversé par rapport aux branches
+ * droites). Le côté est résolu par [MindMapLayoutEngine.resolveBranchDirection],
+ * partagée avec le moteur de layout pour rester cohérente avec le rendu.
+ *
+ * Sur le racine (feature 023, FR-002) : `Droite` sélectionne le premier enfant de
+ * la branche droite, `Gauche` le premier enfant de la branche gauche — même règle
+ * de partition que le rendu ([MindMapLayoutEngine.firstLevelChildOnSide]). Un côté
+ * vide est un no-op (FR-003). Racine replié : comportement existant préservé —
+ * `Droite` déplie (`toggleFold`), `Gauche` est un no-op (research D3).
+ *
  * @param isCollapsed indique si un nœud est actuellement replié.
  */
 object NodeNavigation {
@@ -44,6 +59,64 @@ object NodeNavigation {
     }
 
     private fun navigateRight(selected: Node, isCollapsed: (Node) -> Boolean): NavigationResult {
+        if (isRoot(selected)) {
+            return navigateFromRoot(selected, NavigationDirection.Right, isCollapsed)
+        }
+        // Branche gauche : les enfants sont à gauche du parent, la flèche droite y va vers le parent.
+        return if (isLeftBranch(selected)) {
+            navigateToParent(selected)
+        } else {
+            navigateToChildren(selected, isCollapsed)
+        }
+    }
+
+    private fun navigateLeft(selected: Node, isCollapsed: (Node) -> Boolean): NavigationResult {
+        if (isRoot(selected)) {
+            return navigateFromRoot(selected, NavigationDirection.Left, isCollapsed)
+        }
+        return if (isLeftBranch(selected)) {
+            navigateToChildren(selected, isCollapsed)
+        } else {
+            navigateToParent(selected)
+        }
+    }
+
+    private fun isRoot(node: Node): Boolean =
+        MindMapLayoutEngine.resolveBranchDirection(node) == BranchDirection.ROOT
+
+    /**
+     * Navigation sensible au côté depuis le racine (feature 023, FR-002/FR-003) :
+     * la flèche vise le premier enfant de la branche de son côté (ordre visuel,
+     * même partition que le rendu) ; un côté vide laisse la sélection inchangée
+     * (INV-3, aucune repli vers la branche opposée). Racine replié avec enfants :
+     * `Droite` déplie (`toggleFold`, comportement existant), `Gauche` est un no-op
+     * (la flèche gauche vise le parent, la racine n'en a pas — research D3).
+     */
+    private fun navigateFromRoot(
+        root: Node,
+        direction: NavigationDirection,
+        isCollapsed: (Node) -> Boolean,
+    ): NavigationResult {
+        if (root.childNodes.isEmpty()) return NavigationResult(null)
+        if (isCollapsed(root)) {
+            return if (direction == NavigationDirection.Right) {
+                NavigationResult(null, toggleFold = root)
+            } else {
+                NavigationResult(null)
+            }
+        }
+        val side = if (direction == NavigationDirection.Right) {
+            BranchDirection.RIGHT
+        } else {
+            BranchDirection.LEFT
+        }
+        return NavigationResult(MindMapLayoutEngine.firstLevelChildOnSide(root, side))
+    }
+
+    private fun isLeftBranch(node: Node): Boolean =
+        MindMapLayoutEngine.resolveBranchDirection(node) == BranchDirection.LEFT
+
+    private fun navigateToChildren(selected: Node, isCollapsed: (Node) -> Boolean): NavigationResult {
         val children = selected.childNodes
         if (children.isEmpty()) return NavigationResult(null)
         if (isCollapsed(selected)) {
@@ -53,7 +126,7 @@ object NodeNavigation {
         return NavigationResult(children.firstOrNull())
     }
 
-    private fun navigateLeft(selected: Node, isCollapsed: (Node) -> Boolean): NavigationResult {
+    private fun navigateToParent(selected: Node): NavigationResult {
         val parent = selected.parentNode
         if (parent != null) {
             return NavigationResult(parent)
