@@ -8,7 +8,9 @@ import io.kotest.matchers.shouldBe
  * Tests de la navigation clavier dans l'arbre ([NodeNavigation]).
  *
  * Couvre le contract `specs/023-cross-branch-nav/contracts/keyboard-navigation.md`
- * (racine sensible au côté : FR-002/FR-003, feature 023) et la non-régression des
+ * (racine sensible au côté : FR-002/FR-003, feature 023), le contract
+ * `specs/024-branch-iteration/contracts/branch-iteration.md` (itération des branches
+ * au premier niveau : FR-001/FR-003, feature 024) et la non-régression des
  * branches gauche/droite (feature 021 + correctif keyboard-nav-arrows-inverted, FR-005).
  * Framework : Kotest (constitution III, research D6 révisée) — migration 1:1 depuis
  * kotlin.test pour les tests existants (T004).
@@ -28,6 +30,31 @@ class NodeNavigationTest : KStringSpec() {
     private fun attach(parent: Node, vararg children: Node): Node {
         children.forEach { parent.childNodes.add(it) }
         return parent
+    }
+
+    /**
+     * Carte de référence « carte mixte » (contract 024) : enfants du racine
+     * `[L1(left), R1(right), U1, U2, U3]` → partition affichée droite = `[R1, U1, U2]`,
+     * gauche = `[L1, U3]` (rightNeeded = (3 + 1) / 2 = 2).
+     */
+    private data class MixedMap(
+        val root: Node,
+        val l1: Node,
+        val r1: Node,
+        val u1: Node,
+        val u2: Node,
+        val u3: Node,
+    )
+
+    private fun mixedMap(): MixedMap {
+        val root = node("root")
+        val l1 = node("l1", parent = root, position = "left")
+        val r1 = node("r1", parent = root, position = "right")
+        val u1 = node("u1", parent = root)
+        val u2 = node("u2", parent = root)
+        val u3 = node("u3", parent = root)
+        attach(root, l1, r1, u1, u2, u3)
+        return MixedMap(root, l1, r1, u1, u2, u3)
     }
 
     init {
@@ -111,11 +138,15 @@ class NodeNavigationTest : KStringSpec() {
             result.target shouldBe null
         }
 
+        // Mise à jour (research D5) : positions explicites `right` pour conserver l'intention
+        // « suivant dans la branche ». La carte initiale (3 enfants sans position → droite =
+        // [c1, c2], gauche = [c3]) encodait le saut inter-branche que la feature 024 corrige :
+        // c2 est la queue de la branche droite, le parcours s'arrête désormais à c2.
         "downSelectsNextSibling" {
             val root = node("root")
-            val c1 = node("c1", parent = root)
-            val c2 = node("c2", parent = root)
-            val c3 = node("c3", parent = root)
+            val c1 = node("c1", parent = root, position = "right")
+            val c2 = node("c2", parent = root, position = "right")
+            val c3 = node("c3", parent = root, position = "right")
             attach(root, c1, c2, c3)
 
             val result = NodeNavigation.navigate(c2, NavigationDirection.Down)
@@ -312,6 +343,81 @@ class NodeNavigationTest : KStringSpec() {
             val right = NodeNavigation.navigate(root, NavigationDirection.Right) { false }
             right.target shouldBe null
             right.toggleFold shouldBe null
+        }
+
+        // --- Itération des branches au 1er niveau (feature 024, contract branch-iteration.md) ---
+        // Carte mixte : droite = [R1, U1, U2], gauche = [L1, U3] (helper mixedMap ci-dessus).
+
+        // FR-001/SC-001 : Bas depuis la tête de branche gauche → 2e enfant affiché de la même branche.
+        "downFromLeftBranchHeadSelectsNextInBranch" {
+            val map = mixedMap()
+
+            val result = NodeNavigation.navigate(map.l1, NavigationDirection.Down)
+            result.target shouldBe map.u3
+            result.toggleFold shouldBe null
+        }
+
+        // FR-001 : Haut depuis le 2e enfant de branche gauche → nœud affiché juste au-dessus.
+        "upFromSecondLeftChildSelectsPreviousInBranch" {
+            val map = mixedMap()
+
+            val result = NodeNavigation.navigate(map.u3, NavigationDirection.Up)
+            result.target shouldBe map.l1
+            result.toggleFold shouldBe null
+        }
+
+        // US1 scénario 3 : Bas depuis la tête de branche droite → 2e enfant de la branche droite.
+        "downFromRightBranchHeadSelectsNextInBranch" {
+            val map = mixedMap()
+
+            val result = NodeNavigation.navigate(map.r1, NavigationDirection.Down)
+            result.target shouldBe map.u1
+            result.toggleFold shouldBe null
+        }
+
+        // --- Cas limites US2 : bords de branche (contract 024, FR-003, INV-2/INV-3) ---
+
+        // US2 scénario 1 : Haut depuis la tête de branche gauche → pas de bouclage vers la queue.
+        "upAtLeftBranchHeadIsNoOp" {
+            val map = mixedMap()
+
+            val result = NodeNavigation.navigate(map.l1, NavigationDirection.Up)
+            result.target shouldBe null
+            result.toggleFold shouldBe null
+        }
+
+        // US2 scénario 2 : Bas depuis la queue de branche gauche → pas de bouclage,
+        // pas de saut vers la branche droite.
+        "downAtLeftBranchTailIsNoOp" {
+            val map = mixedMap()
+
+            val result = NodeNavigation.navigate(map.u3, NavigationDirection.Down)
+            result.target shouldBe null
+            result.toggleFold shouldBe null
+        }
+
+        // US2 scénario 3 / SC-002 — test clé : Bas depuis la queue de branche droite (U2) ne
+        // saute PAS vers U3 (branche gauche). Sous l'ancien ordre documentaire, U2 → Bas → U3.
+        "downAtRightBranchTailDoesNotJumpToOtherBranch" {
+            val map = mixedMap()
+
+            val result = NodeNavigation.navigate(map.u2, NavigationDirection.Down)
+            result.target shouldBe null
+            result.toggleFold shouldBe null
+        }
+
+        // Edge case « branche à un seul enfant » (data-model) : chaque branche est tête ET
+        // queue → Haut/Bas sont des no-ops dans les deux sens.
+        "singleChildBranchesUpDownAreNoOps" {
+            val root = node("root")
+            val r1 = node("r1", parent = root, position = "right")
+            val l1 = node("l1", parent = root, position = "left")
+            attach(root, r1, l1)
+
+            NodeNavigation.navigate(r1, NavigationDirection.Up).target shouldBe null
+            NodeNavigation.navigate(r1, NavigationDirection.Down).target shouldBe null
+            NodeNavigation.navigate(l1, NavigationDirection.Up).target shouldBe null
+            NodeNavigation.navigate(l1, NavigationDirection.Down).target shouldBe null
         }
     }
 }

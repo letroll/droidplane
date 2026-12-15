@@ -198,11 +198,25 @@ object MindMapLayoutEngine {
      * Returns null when [side] is [BranchDirection.ROOT] or when [root] has no
      * first-level child rendered on that side (empty side, FR-003).
      */
-    fun firstLevelChildOnSide(root: Node, side: BranchDirection): Node? {
-        if (side == BranchDirection.ROOT) return null
+    fun firstLevelChildOnSide(root: Node, side: BranchDirection): Node? =
+        firstLevelChildrenOnSide(root, side).firstOrNull()
+
+    /**
+     * Returns ALL first-level children of [root] rendered on [side], head → tail
+     * (display order), using the same partition as [computeLayout]
+     * ([partitionFirstLevelChildren]) so that vertical navigation (feature 024,
+     * FR-001/FR-004) walks exactly the rendered branch — single source of truth.
+     *
+     * Explicit children of that side come first (document order), then balanced
+     * unassigned ones (`rightNeeded = (unassigned.size + 1) / 2`).
+     *
+     * Returns an empty list when [side] is [BranchDirection.ROOT] or when [root]
+     * has no first-level child rendered on that side.
+     */
+    fun firstLevelChildrenOnSide(root: Node, side: BranchDirection): List<Node> {
+        if (side == BranchDirection.ROOT) return emptyList()
         val (leftChildren, rightChildren) = partitionFirstLevelChildren(root.childNodes)
-        val children = if (side == BranchDirection.LEFT) leftChildren else rightChildren
-        return children.firstOrNull()
+        return if (side == BranchDirection.LEFT) leftChildren else rightChildren
     }
 
     private fun partitionFirstLevelChildren(

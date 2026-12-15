@@ -41,6 +41,10 @@ data class NavigationResult(
  * vide est un no-op (FR-003). Racine replié : comportement existant préservé —
  * `Droite` déplie (`toggleFold`), `Gauche` est un no-op (research D3).
  *
+ * Au premier niveau, `Haut`/`Bas` parcourent les enfants de la même branche dans
+ * l'ordre d'affichage (feature 024, FR-001) : pas de saut inter-branche, pas de
+ * bouclage, jamais de `toggleFold` (contract branch-iteration.md, INV-1..4).
+ *
  * @param isCollapsed indique si un nœud est actuellement replié.
  */
 object NodeNavigation {
@@ -136,7 +140,7 @@ object NodeNavigation {
 
     private fun navigateUp(selected: Node): NavigationResult {
         val parent = selected.parentNode ?: return NavigationResult(null)
-        val siblings = parent.childNodes
+        val siblings = verticalSiblings(selected, parent)
         val index = siblings.indexOfFirst { it.id == selected.id }
         if (index <= 0) return NavigationResult(null)
         return NavigationResult(siblings[index - 1])
@@ -144,9 +148,29 @@ object NodeNavigation {
 
     private fun navigateDown(selected: Node): NavigationResult {
         val parent = selected.parentNode ?: return NavigationResult(null)
-        val siblings = parent.childNodes
+        val siblings = verticalSiblings(selected, parent)
         val index = siblings.indexOfFirst { it.id == selected.id }
         if (index < 0 || index >= siblings.lastIndex) return NavigationResult(null)
         return NavigationResult(siblings[index + 1])
     }
+
+    /**
+     * Liste de parcours vertical pour Haut/Bas (features 021/024).
+     *
+     * Au premier niveau (parent = racine), les enfants de la même branche dans
+     * l'ordre d'affichage — partition partagée avec le rendu
+     * ([MindMapLayoutEngine.firstLevelChildrenOnSide], contract 024 INV-1) :
+     * aucun saut inter-branche, pas de bouclage (index borné → null), jamais de
+     * `toggleFold` (INV-4). Aux niveaux ≥ 2, l'ordre documentaire coïncide avec
+     * l'ordre d'affichage (recherche D1) : comportement inchangé (FR-005).
+     */
+    private fun verticalSiblings(selected: Node, parent: Node): List<Node> =
+        if (isRoot(parent)) {
+            MindMapLayoutEngine.firstLevelChildrenOnSide(
+                parent,
+                MindMapLayoutEngine.resolveBranchDirection(selected),
+            )
+        } else {
+            parent.childNodes
+        }
 }
