@@ -206,6 +206,31 @@ class FreeplaneXmlRoundTripTest : KStringSpec() {
             assertFalse(leafSiblingTag.contains("FOLDED=\"true\""))
             assertFalse(savedXml.contains("FOLDED=\"true\""))
         }
+
+        "serialization strips invalid XML control characters from node text, details, notes and attributes" {
+            val xml = """
+                <map version="freeplane 1.2.0">
+                    <node ID="ID_ROOT" TEXT="Root"/>
+                </map>
+            """
+            val nodeManager = loadXmlIntoNodeManager(xml)
+            val root = assertNotNull(nodeManager.rootNode)
+
+            val controlChar = "\u001f"
+            val updatedRoot = root.copy(
+                text = "Before${controlChar}After",
+                detailsText = "details${controlChar}here",
+                noteText = "notes${controlChar}here",
+            )
+            nodeManager.updateNode(updatedRoot)
+
+            val savedXml = serializeToXml(nodeManager)
+
+            savedXml shouldNotContain "\u001f"
+            savedXml shouldContain "BeforeAfter"
+            savedXml shouldContain "detailshere"
+            savedXml shouldContain "noteshere"
+        }
     }
 
     private suspend fun loadXmlIntoNodeManager(xml: String): NodeManager {

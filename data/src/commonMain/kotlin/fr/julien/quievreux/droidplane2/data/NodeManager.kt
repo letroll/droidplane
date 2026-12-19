@@ -682,7 +682,7 @@ class NodeManager(
                     serializer.nodeAttribute(NAME, hook.name)
                     hook.attributes.forEach { (k, v) ->
                         if (!k.equals(NAME.text, ignoreCase = true)) {
-                            serializer.attribute(null, k, v)
+                            serializer.attribute(null, k, sanitizeXmlString(v))
                         }
                     }
                     if (!hook.rawXml.isNullOrBlank()) {
@@ -731,7 +731,7 @@ class NodeManager(
         nodeAttribute: NodeAttribute,
         value: String,
     ) {
-        attribute(null, nodeAttribute.text, value)
+        attribute(null, nodeAttribute.text, sanitizeXmlString(value))
     }
 
     private fun serializeRichContent(
