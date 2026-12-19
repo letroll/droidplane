@@ -89,7 +89,7 @@ A user creates a brand-new mindmap (or opens the built-in demo mindmap) and save
 
 ## Assumptions
 
-- The primary target platform is Android; the desktop app uses its own save flow and is out of scope for this feature.
+- The feature applies to **both** the Android app (system storage picker) and the desktop app (native file dialog); each has its own save flow that must open in the mindmap's folder.
 - "Folder" means the directory that directly contains the mindmap file, not an ancestor or the app's default download location.
 - Cloud-provider positioning is best-effort: where the platform cannot position the dialog inside a specific provider folder, falling back to the default location is acceptable and must not break saving.
 - The existing overwrite-confirmation behavior (for when the platform creates a temporary duplicate) remains unchanged by this feature.

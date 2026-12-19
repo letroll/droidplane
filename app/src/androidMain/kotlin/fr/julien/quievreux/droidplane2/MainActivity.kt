@@ -54,6 +54,7 @@ import fr.julien.quievreux.droidplane2.MainUiState.DialogType.StartupChooser
 import fr.julien.quievreux.droidplane2.MainUiState.DialogType.UpdateAvailable
 import fr.julien.quievreux.droidplane2.core.extensions.buildCreateDocumentIntent
 import fr.julien.quievreux.droidplane2.core.extensions.deleteSafDocument
+import fr.julien.quievreux.droidplane2.core.extensions.deriveParentFolderUri
 import fr.julien.quievreux.droidplane2.core.extensions.getSaveFileLauncher
 import fr.julien.quievreux.droidplane2.core.log.Logger
 import fr.julien.quievreux.droidplane2.core.ui.component.AppFloatingActionButton
@@ -354,7 +355,10 @@ class MainActivity : FragmentActivity() {
                 LaunchedEffect(state.value.pendingSaveTempFile) {
                     state.value.pendingSaveTempFile?.let { file ->
                         viewModel.clearPendingSaveTempFile()
-                        launchFileSavingIntent(file.name, viewModel.getMapUri()?.toString()?.toUri())
+                        val mapUriString = viewModel.getMapUri()?.toString()
+                        val folderUri = deriveParentFolderUri(mapUriString?.toUri())
+                        logger.e("SavePicker mapUri=$mapUriString -> initialFolder=$folderUri")
+                        launchFileSavingIntent(file.name, folderUri)
                     }
                 }
 

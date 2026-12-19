@@ -10,6 +10,7 @@ import android.provider.DocumentsContract
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
+import fr.julien.quievreux.droidplane2.core.util.deriveParentDirectoryUri
 
 fun FragmentActivity.getOpenFileLauncher(): ActivityResultLauncher<String>{
     return registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -43,6 +44,12 @@ fun buildCreateDocumentIntent(filename: String, initialUri: Uri? = null): Intent
             putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri)
         }
     }
+}
+
+fun deriveParentFolderUri(documentUri: Uri?): Uri? {
+    if (documentUri == null) return null
+    val parentUri = deriveParentDirectoryUri(documentUri.toString()) ?: return null
+    return Uri.parse(parentUri)
 }
 
 fun deleteSafDocument(context: Context, uri: Uri): Boolean {
