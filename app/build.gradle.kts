@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-val appVersionCode = 55
-val appVersionName = "1.0.55"
+val appVersionCode = 56
+val appVersionName = "1.0.56"
 
 val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
     val outputDir = layout.buildDirectory.dir("generated/source/buildInfo/commonMain/kotlin")
