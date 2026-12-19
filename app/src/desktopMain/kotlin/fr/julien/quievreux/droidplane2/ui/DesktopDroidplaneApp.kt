@@ -142,9 +142,23 @@ fun DesktopDroidplaneApp(
         }
     }
 
+    fun initialDirectoryFor(mapUri: MindMapUri?): String? {
+        val path = mapUri?.value
+        if (path.isNullOrEmpty()) return null
+        if (!path.startsWith("file://")) return null
+        val file = try {
+            File(URI(path))
+        } catch (_: Exception) {
+            return null
+        }
+        val parent = file.parentFile ?: return null
+        return if (parent.isDirectory) parent.absolutePath else null
+    }
+
     fun pickAndSaveFile(defaultFileName: String) {
         val dialog = FileDialog(null as Frame?, R.getString(R.string.save), FileDialog.SAVE)
         dialog.file = defaultFileName
+        initialDirectoryFor(viewModel.getMapUri())?.let { dialog.directory = it }
         dialog.isVisible = true
         val dir = dialog.directory
         val fileName = dialog.file
