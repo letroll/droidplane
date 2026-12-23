@@ -1864,6 +1864,9 @@ class MainViewModelTest : KStringSpec() {
 
             // Closing a dirty map prompts DiscardConfirmation
             viewModel.addNode("Dirty child")
+            eventually {
+                assertTrue(viewModel.hasUnsavedChangesState)
+            }
             val activeId = assertNotNull(viewModel.uiState.value.activeMapId)
             viewModel.closeMap(activeId, force = false)
             assertTrue(viewModel.uiState.value.dialogUiState.dialogType is MainUiState.DialogType.DiscardConfirmation)
