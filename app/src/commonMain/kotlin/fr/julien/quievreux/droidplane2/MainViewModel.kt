@@ -349,12 +349,12 @@ class MainViewModel(
                 nodeManager.loadMindMapFromInputStream(
                     inputStream = inputStream,
                     onLoadFinished = {
-                        setMindmapIsLoading(false)
                         val initialCollapsedNodeIds = collectInitialCollapsedNodeIds()
                         val loadedRoot = getRootNode()
                         val newTitle = resolveMapTabTitle(filePath, fileToSave, loadedRoot)
                         updateUiState { currentState ->
                             currentState.copy(
+                                loading = false,
                                 title = newTitle,
                                 nodeCurrentlyDisplayed = loadedRoot,
                                 treeVersion = currentState.treeVersion + 1,
